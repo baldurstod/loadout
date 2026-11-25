@@ -358,8 +358,9 @@ export class Tf2ItemTemplate {
 				(async (): Promise<void> => {
 
 					const itemId = this.#definition.id as string;
-					const url = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/' + itemId + '.json';
-					const itemRepository = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/';
+					const itemStyle = this.#definition.style as string;
+					const url = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/' + itemStyle + '/' + itemId + '.json';
+					const itemRepository = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/' + itemStyle + '/';
 
 					const repositoryName = this.getWorkshopGameRepository();
 					Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository, true));
@@ -409,7 +410,7 @@ export class Tf2ItemTemplate {
 	}
 
 	getWorkshopGameRepository(): string {
-		return `tf2_workshop_${this.#definition.id}_game`;
+		return `tf2_workshop_${this.#definition.id}_${this.#definition.style}_game`;
 	}
 
 	getWorkshopRepository(): string {
