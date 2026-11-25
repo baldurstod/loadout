@@ -33,6 +33,10 @@ export class Tf2ItemTemplate {
 		return this.#definition.realname as string ?? '';
 	}
 
+	getDefinition(): JSONObject {
+		return this.#definition;
+	}
+
 	isUsedByClass(characterClass: Tf2Class): boolean {
 		const usedByClasses = this.#definition.used_by_classes as Record<string, string>/*TODO: improve type*/;
 		if (usedByClasses) {

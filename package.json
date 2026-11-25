@@ -23,7 +23,8 @@
     "harmony-browser-utils": "github:baldurstod/harmony-browser-utils",
     "harmony-dmx": "github:baldurstod/harmony-dmx",
     "harmony-tf2-utils": "github:baldurstod/harmony-tf2-utils",
-    "harmony-types": "github:baldurstod/harmony-types"
+    "harmony-types": "github:baldurstod/harmony-types",
+    "harmony-utils": "github:baldurstod/harmony-utils"
   },
   "devDependencies": {
     "@rollup/plugin-image": "^3.0.3",

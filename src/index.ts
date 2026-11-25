@@ -1,4 +1,5 @@
 export * from './ts/common';
+export * from './ts/constants';
 export * from './ts/dota2/assetmodifier';
 export * from './ts/dota2/controller';
 export * from './ts/dota2/heroes/hero';
