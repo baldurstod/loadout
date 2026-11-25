@@ -17,7 +17,6 @@ export class Tf2ItemTemplate {
 	#definition: JSONObject/*TODO: improve type*/;
 	#keywords = new Set<string>();
 	readonly id: string;
-	readonly creatorid64?: string;
 	readonly warpaints = new Map<string, Warpaint>();
 	#initWorkshopPromise?: Promise<void>;
 
@@ -359,8 +358,8 @@ export class Tf2ItemTemplate {
 				(async (): Promise<void> => {
 
 					const itemId = this.#definition.id as string;
-					const url = WORKSHOP_UGC_URL + (this.#definition.creatorid64 as string) + '/' + itemId + '/' + itemId + '.json';
-					const itemRepository = WORKSHOP_UGC_URL + (this.#definition.creatorid64 as string) + '/' + itemId + '/';
+					const url = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/' + itemId + '.json';
+					const itemRepository = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/';
 
 					const repositoryName = this.getWorkshopGameRepository();
 					Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository, true));

@@ -48,6 +48,18 @@ export enum Tf2Class {
 	CompareWarpaints = 1003,
 }
 
+export const Tf2CharacterToClass: Record<string, Tf2Class> = {
+	'sniper': Tf2Class.Sniper,
+	'pyro': Tf2Class.Pyro,
+	'spy': Tf2Class.Spy,
+	'scout': Tf2Class.Scout,
+	'soldier': Tf2Class.Soldier,
+	'demoman': Tf2Class.Demoman,
+	'engineer': Tf2Class.Engineer,
+	'medic': Tf2Class.Medic,
+	'heavy': Tf2Class.Heavy,
+}
+
 export type Tf2CharactersType = { name: string, path: string, type: UsePlayerModels, icon: string, hidden?: boolean, npc: string };
 export const Tf2CharactersList = new Map<Tf2Class, Tf2CharactersType>([
 	[Tf2Class.Scout, { name: 'scout', type: 'human', path: 'models/player/scout', icon: scout, npc: 'scout' }],
