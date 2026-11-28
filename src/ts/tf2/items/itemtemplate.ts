@@ -151,8 +151,8 @@ export class Tf2ItemTemplate {
 		return isNaN(skinBlu) ? 1 : skinBlu;
 	}
 
-	get playerBodygroups(): Record<string, string> {
-		return this.#definition.player_bodygroups as Record<string, string>;
+	get playerBodygroups(): Record<string, string> | undefined {
+		return (this.#definition.player_bodygroups ?? (this.#definition.visuals as JSONObject | undefined)?.player_bodygroups) as Record<string, string> | undefined;
 	}
 
 	get wmBodygroupOverride(): Record<string, string> {
