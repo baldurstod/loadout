@@ -2,6 +2,7 @@ import { Camera } from 'harmony-3d';
 import { Entity } from 'harmony-3d';
 import { JSONObject } from 'harmony-types';
 import { JSONValue } from 'harmony-types';
+import { Map2 } from 'harmony-utils';
 import positionJSON from '../../../json/slotsposition.json';
 import { quat } from 'gl-matrix';
 import { Scene } from 'harmony-3d';
@@ -477,6 +478,10 @@ export declare enum SfmSortField {
     Random = "sfm-random"
 }
 
+export declare const STEAM_PROFILE_URL = "https://steamcommunity.com/profiles/";
+
+export declare const STEAM_WORKSHOP_URL = "http://steamcommunity.com/sharedfiles/filedetails/?id=";
+
 export declare const TF2_CASUAL_BADGE = "models/vgui/12v12_badge";
 
 export declare const TF2_COMPETITIVE_STAGE = "models/props_ui/competitive_stage";
@@ -569,6 +574,8 @@ export declare type Tf2CharactersType = {
     hidden?: boolean;
     npc: string;
 };
+
+export declare const Tf2CharacterToClass: Record<string, Tf2Class>;
 
 export declare enum Tf2Class {
     Scout = 0,
@@ -692,14 +699,14 @@ export declare class Tf2ItemManager {
     #private;
     static setCurrentCharacter(character: Tf2Character): void;
     static setLang(lang: string): void;
-    static getItems(): Map<string, Tf2ItemTemplate>;
+    static getItems(): Map2<string, number, Tf2ItemTemplate>;
     static getItemTemplate(id: string | number, style?: number): Tf2ItemTemplate | null;
     static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null;
     static getEffectTemplateById(id: number): [Tf2EffectType, Tf2EffectTemplate] | null;
     static getEffectTemplateBySystem(system: string): [Tf2EffectType, number, Tf2EffectTemplate] | null;
     static getFilteredItems(excluded: {
         e: number;
-    }): [Map<string, Tf2ItemTemplate>, Map<string, Tf2ItemTemplate>];
+    }): [Map2<string, number, Tf2ItemTemplate>, Map2<string, number, Tf2ItemTemplate>];
     static getSelectedItems(): Set<string>;
     static getSelectedEffects(): Set<Tf2Effect>;
     static getConflictingItems(): Set<string>;
@@ -713,11 +720,12 @@ export declare class Tf2ItemManager {
 export declare class Tf2ItemTemplate {
     #private;
     readonly id: string;
-    readonly creatorid64?: string;
     readonly warpaints: Map<string, Warpaint>;
     constructor(id: string, definition: JSONObject);
+    getStyle(): number;
     get name(): string;
     get realName(): string;
+    getDefinition(): JSONObject;
     isUsedByClass(characterClass: Tf2Class): boolean;
     getUsedByClasses(): Set<string>;
     classCount(): number;
@@ -726,7 +734,7 @@ export declare class Tf2ItemTemplate {
     get imageInventory(): string | null;
     get redSkin(): number;
     get bluSkin(): number;
-    get playerBodygroups(): Record<string, string>;
+    get playerBodygroups(): Record<string, string> | undefined;
     get wmBodygroupOverride(): Record<string, string>;
     get usePerClassBodygroups(): boolean;
     getExtraWearable(): string;
@@ -913,6 +921,6 @@ export declare const WORKSHOP_UGC_IMG_PREFIX = "https://images.steamusercontent.
 
 export declare const WORKSHOP_UGC_URL = "https://ugc.workshop.tf/";
 
-export declare const WORKSHOP_URL = "https://workshop.tf/php/workshop/getAllItems.php";
+export declare const WORKSHOP_URL = "https://workshop.tf/";
 
 export { }

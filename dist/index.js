@@ -12,6 +12,8 @@ var CameraType;
     CameraType["FreeFly"] = "freefly";
 })(CameraType || (CameraType = {}));
 
+const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/';
+
 class Dota2AssetModifier {
     #item;
     #definition;
@@ -1261,6 +1263,17 @@ var Tf2Class;
     Tf2Class[Tf2Class["Empty"] = 1002] = "Empty";
     Tf2Class[Tf2Class["CompareWarpaints"] = 1003] = "CompareWarpaints";
 })(Tf2Class || (Tf2Class = {}));
+const Tf2CharacterToClass = {
+    'sniper': Tf2Class.Sniper,
+    'pyro': Tf2Class.Pyro,
+    'spy': Tf2Class.Spy,
+    'scout': Tf2Class.Scout,
+    'soldier': Tf2Class.Soldier,
+    'demoman': Tf2Class.Demoman,
+    'engineer': Tf2Class.Engineer,
+    'medic': Tf2Class.Medic,
+    'heavy': Tf2Class.Heavy,
+};
 const Tf2CharactersList = new Map([
     [Tf2Class.Scout, { name: 'scout', type: 'human', path: 'models/player/scout', icon: img$5, npc: 'scout' }],
     [Tf2Class.Sniper, { name: 'sniper', type: 'human', path: 'models/player/sniper', icon: img$4, npc: 'sniper' }],
@@ -1356,7 +1369,9 @@ const ENTITY_FLYING_BIRD_SPEED_MIN = 200;
 const ENTITY_FLYING_BIRD_SPEED_MAX = 500;
 const WORKSHOP_UGC_URL = 'https://ugc.workshop.tf/';
 const WORKSHOP_UGC_IMG_PREFIX = 'https://images.steamusercontent.com/ugc/';
-const WORKSHOP_URL = 'https://workshop.tf/php/workshop/getAllItems.php';
+const WORKSHOP_URL = 'https://workshop.tf/';
+//export const WORKSHOP_URL = 'https://workshop.localhost:17870/';
+const STEAM_WORKSHOP_URL = 'http://steamcommunity.com/sharedfiles/filedetails/?id=';
 const MATERIAL_INVULN_BLU = 'models/effects/invulnfx_blue.vmt';
 const MATERIAL_INVULN_RED = 'models/effects/invulnfx_red.vmt';
 const MATERIAL_GOLD_RAGDOLL = 'models/player/shared/gold_player.vmt';
@@ -2036,6 +2051,13 @@ function hasConflict(equipRegions1, equipRegions2) {
  */
 class Map2 {
     #map = new Map();
+    constructor(source) {
+        if (source) {
+            for (const [k, v] of source.#map) {
+                this.#map.set(k, new Map(v));
+            }
+        }
+    }
     clear() {
         this.#map.clear();
     }
@@ -2074,6 +2096,9 @@ class Map2 {
         return size;
     }
     [Symbol.iterator] = () => {
+        return this.entries();
+    };
+    entries() {
         const iterator1 = this.#map.entries();
         let iterator2 = null;
         let current1;
@@ -2093,12 +2118,29 @@ class Map2 {
             return { value: [current1.value[0], current2.value[0], current2.value[1]], done: false };
         };
         return {
-            next: next,
+            next,
             [Symbol.iterator]() {
                 return this;
             },
         };
-    };
+    }
+}
+
+async function fetchApi(host, action, version, params = {}) {
+    const requestId = crypto.randomUUID();
+    const response = await fetch(new URL('/api', host), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Request-ID': requestId,
+        },
+        body: JSON.stringify({
+            action: action,
+            version: version,
+            params: params,
+        }),
+    });
+    return { requestId: requestId, response: await response.json() };
 }
 
 /**
@@ -2577,18 +2619,23 @@ class Tf2ItemTemplate {
     #definition;
     #keywords = new Set();
     id;
-    creatorid64;
     warpaints = new Map();
     #initWorkshopPromise;
     constructor(id, definition /*TODO: improve type*/) {
         this.#definition = definition;
         this.id = id;
     }
+    getStyle() {
+        return this.#definition.style ?? 0;
+    }
     get name() {
         return this.#definition.name ?? '';
     }
     get realName() {
         return this.#definition.realname ?? '';
+    }
+    getDefinition() {
+        return this.#definition;
     }
     isUsedByClass(characterClass) {
         const usedByClasses = this.#definition.used_by_classes /*TODO: improve type*/;
@@ -2690,7 +2737,7 @@ class Tf2ItemTemplate {
         return isNaN(skinBlu) ? 1 : skinBlu;
     }
     get playerBodygroups() {
-        return this.#definition.player_bodygroups;
+        return (this.#definition.player_bodygroups ?? this.#definition.visuals?.player_bodygroups);
     }
     get wmBodygroupOverride() {
         return this.#definition.wm_bodygroup_override;
@@ -2851,8 +2898,9 @@ class Tf2ItemTemplate {
             this.#initWorkshopPromise = new Promise((resolve) => {
                 (async () => {
                     const itemId = this.#definition.id;
-                    const url = WORKSHOP_UGC_URL + this.#definition.creatorid64 + '/' + itemId + '/' + itemId + '.json';
-                    const itemRepository = WORKSHOP_UGC_URL + this.#definition.creatorid64 + '/' + itemId + '/';
+                    const itemStyle = this.#definition.style;
+                    const url = WORKSHOP_UGC_URL + this.#definition.creator + '/' + itemId + '/' + itemStyle + '/' + itemId + '.json';
+                    const itemRepository = WORKSHOP_UGC_URL + this.#definition.creator + '/' + itemId + '/' + itemStyle + '/';
                     const repositoryName = this.getWorkshopGameRepository();
                     Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository, true));
                     Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/', true));
@@ -2896,7 +2944,7 @@ class Tf2ItemTemplate {
         await this.#initWorkshopPromise;
     }
     getWorkshopGameRepository() {
-        return `tf2_workshop_${this.#definition.id}_game`;
+        return `tf2_workshop_${this.#definition.id}_${this.#definition.style}_game`;
     }
     getWorkshopRepository() {
         return `tf2_workshop_${this.#definition.id}`;
@@ -2928,7 +2976,7 @@ class Tf2ItemManager {
     static #currentCharacter = null;
     //static #characterClass: Tf2Class | null = null;
     static #lang = 'english';
-    static #itemTemplates = new Map();
+    static #itemTemplates = new Map2();
     static #effectTemplates = new Map2();
     static #loadItemsPromise;
     static #initMedalsPromise;
@@ -3012,13 +3060,13 @@ class Tf2ItemManager {
         }
     }
     static getItems() {
-        return new Map(this.#itemTemplates);
+        return new Map2(this.#itemTemplates);
     }
-    static getItemTemplate(id, style) {
-        if (style !== undefined) {
+    static getItemTemplate(id, style = 0) {
+        if (typeof id === 'string' && !id.includes('~')) {
             id += '~' + String(style);
         }
-        return this.#itemTemplates.get(String(id)) ?? this.#itemTemplates.get(String(id) + '~0') ?? null;
+        return this.#itemTemplates.get(String(id), style) ?? this.#itemTemplates.get(String(id) + '~' + String(style), style) ?? this.#itemTemplates.get(String(id) + '~0', style) ?? null;
     }
     static getEffectTemplate(type, id) {
         return this.#effectTemplates.get(type, id) ?? null;
@@ -3040,8 +3088,8 @@ class Tf2ItemManager {
         return null;
     }
     static getFilteredItems(excluded /*TODO: find a better way to do that*/) {
-        const filteredItems = new Map();
-        const conflictingItems = new Map();
+        const filteredItems = new Map2();
+        const conflictingItems = new Map2();
         excluded.e = 0;
         const activeItems = new Set;
         if (this.#currentCharacter) {
@@ -3049,13 +3097,13 @@ class Tf2ItemManager {
                 activeItems.add(item);
             }
         }
-        for (const [id, itemTemplate] of this.#itemTemplates) {
+        for (const [id, style, itemTemplate] of this.#itemTemplates) {
             const match = this.#filters.matchFilter(itemTemplate, excluded, this.#currentCharacter?.characterClass ?? null, activeItems);
             if (match == ItemFilterResult.Ok || match == ItemFilterResult.Conflicting) {
-                filteredItems.set(id, itemTemplate);
+                filteredItems.set(id, style, itemTemplate);
             }
             if (match == ItemFilterResult.Conflicting) {
-                conflictingItems.set(id, itemTemplate);
+                conflictingItems.set(id, style, itemTemplate);
             }
         }
         return [filteredItems, conflictingItems];
@@ -3151,7 +3199,7 @@ class Tf2ItemManager {
             itemDefinition.is_tournament_medal = tournamentMedals;
             const itemTemplate = new Tf2ItemTemplate(itemIndex, itemDefinition);
             //item.id = itemIndex;
-            this.#itemTemplates.set(itemIndex, itemTemplate);
+            this.#itemTemplates.set(itemIndex, 0 /*TODO: check style*/, itemTemplate);
             const collection = itemTemplate.getCollection();
             if (collection) {
                 if (!itemTemplate.getHide()) {
@@ -3269,8 +3317,8 @@ class Tf2ItemManager {
     static #sortByName(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aname = a[1].name.toLowerCase();
-                const bname = b[1].name.toLowerCase();
+                const aname = a[2].name.toLowerCase();
+                const bname = b[2].name.toLowerCase();
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3278,16 +3326,16 @@ class Tf2ItemManager {
     static #sortBySlot(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSlot = a[1].getItemSlot() ?? '';
-                const bSlot = b[1].getItemSlot() ?? '';
+                const aSlot = a[2].getItemSlot() ?? '';
+                const bSlot = b[2].getItemSlot() ?? '';
                 if (aSlot < bSlot) {
                     return -sortingDirection;
                 }
                 if (aSlot > bSlot) {
                     return sortingDirection;
                 }
-                const aname = a[1].name;
-                const bname = b[1].name;
+                const aname = a[2].name;
+                const bname = b[2].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3295,16 +3343,16 @@ class Tf2ItemManager {
     static #sortBySubscriptions(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[1].getSubscriptions() ?? 0;
-                const bSubscription = b[1].getSubscriptions() ?? 0;
+                const aSubscription = a[2].getSubscriptions() ?? 0;
+                const bSubscription = b[2].getSubscriptions() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[1].name;
-                const bname = b[1].name;
+                const aname = a[2].name;
+                const bname = b[2].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3312,16 +3360,16 @@ class Tf2ItemManager {
     static #sortByCreationTime(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[1].getCreated() ?? 0;
-                const bSubscription = b[1].getCreated() ?? 0;
+                const aSubscription = a[2].getCreated() ?? 0;
+                const bSubscription = b[2].getCreated() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[1].name;
-                const bname = b[1].name;
+                const aname = a[2].name;
+                const bname = b[2].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3329,16 +3377,16 @@ class Tf2ItemManager {
     static #sortByLastUpdate(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[1].getUpdated() ?? 0;
-                const bSubscription = b[1].getUpdated() ?? 0;
+                const aSubscription = a[2].getUpdated() ?? 0;
+                const bSubscription = b[2].getUpdated() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[1].name;
-                const bname = b[1].name;
+                const aname = a[2].name;
+                const bname = b[2].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3359,14 +3407,14 @@ class Tf2ItemManager {
     static #sortByIndex(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                if (a[1].name.toLowerCase().includes('romevision')) {
+                if (a[2].name.toLowerCase().includes('romevision')) {
                     return 1;
                 }
-                if (b[1].name.toLowerCase().includes('romevision')) {
+                if (b[2].name.toLowerCase().includes('romevision')) {
                     return -1;
                 }
-                const aname = a[1].id;
-                const bname = b[1].id;
+                const aname = a[2].id;
+                const bname = b[2].id;
                 const aId = parseInt(aname, 10);
                 const bId = parseInt(bname, 10);
                 if (aId == bId) {
@@ -3402,7 +3450,7 @@ class Tf2ItemManager {
         }
     }
     static async #getWeaponByModel(path) {
-        for (const [i, template] of this.#itemTemplates) {
+        for (const [i, style, template] of this.#itemTemplates) {
             if (template.isWarPaintable() && await template.getModel('') == path) {
                 return i;
             }
@@ -3413,10 +3461,10 @@ class Tf2ItemManager {
         if (!this.#initWorkshopPromise) {
             this.#initWorkshopPromise = new Promise((resolve) => {
                 (async () => {
-                    const response = await fetch(WORKSHOP_URL);
-                    const json = await response.json();
-                    if (json) {
-                        this.#addWorkshopItems(json);
+                    const { response } = await fetchApi(WORKSHOP_URL, 'get-items', 1);
+                    //const json = await result.response.result;
+                    if (response.success) {
+                        this.#addWorkshopItems(response.result);
                     }
                     Tf2LoadoutController.dispatchEvent('itemsloaded');
                     resolve();
@@ -3429,16 +3477,19 @@ class Tf2ItemManager {
         if (!responseJson) {
             return;
         }
-        if (!responseJson.result || responseJson.result != '1') {
-            return;
-        }
         const itemList = responseJson.items;
         if (!itemList) {
             return;
         }
         for (const item of itemList) {
-            item.id = String(item.id);
-            item.image_inventory = item.previewurl;
+            item.id = String(item.publishedfileid);
+            //item.image_inventory = item.preview_url;
+            if (item.preview_url?.startsWith('/')) {
+                item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
+            }
+            else {
+                item.image_inventory = item.preview_url;
+            }
             item.is_workshop = true;
             item.name = item.title;
             item.workshopMetadata = null;
@@ -3446,8 +3497,8 @@ class Tf2ItemManager {
             // Create used_by_classes list from tags
             if (item.tags) {
                 item.used_by_classes = {};
-                const tagList = item.tags.split(';');
-                for (const tag of tagList) {
+                //const tagList = (item.tags as string).split(';');
+                for (const tag of item.tags) {
                     //const tag = tagList[tagIndex];
                     switch (tag) {
                         case 'Demoman':
@@ -3465,7 +3516,7 @@ class Tf2ItemManager {
                 }
             }
             const itemTemplate = new Tf2ItemTemplate('w' + item.id, item);
-            this.#itemTemplates.set(itemTemplate.id, itemTemplate);
+            this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
             //const keywords = '';
             if (item.player_bodygroups) ;
         }
@@ -3540,7 +3591,7 @@ class Tf2ItemManager {
             item.workshopMetadata = null;
             item.paintable = false;
             const itemTemplate = new Tf2ItemTemplate(item.id, item);
-            this.#itemTemplates.set(itemTemplate.id, itemTemplate);
+            this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
             //const keywords = '';
             if (item.player_bodygroups) ;
         }
@@ -5849,4 +5900,4 @@ class Tf2CharacterManager {
     }
 }
 
-export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getTf2ClassAnimations, getTf2TeamId, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };
+export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getTf2ClassAnimations, getTf2TeamId, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };

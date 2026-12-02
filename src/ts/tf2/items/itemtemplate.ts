@@ -25,6 +25,10 @@ export class Tf2ItemTemplate {
 		this.id = id;
 	}
 
+	getStyle(): number {
+		return this.#definition.style as number ?? 0;
+	}
+
 	get name(): string {
 		return this.#definition.name as string ?? '';
 	}

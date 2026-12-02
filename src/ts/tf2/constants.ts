@@ -15,6 +15,7 @@ export const ENTITY_FLYING_BIRD_SPEED_MAX = 500;
 export const WORKSHOP_UGC_URL = 'https://ugc.workshop.tf/';
 export const WORKSHOP_UGC_IMG_PREFIX = 'https://images.steamusercontent.com/ugc/';
 export const WORKSHOP_URL = 'https://workshop.tf/';
+//export const WORKSHOP_URL = 'https://workshop.localhost:17870/';
 export const STEAM_WORKSHOP_URL = 'http://steamcommunity.com/sharedfiles/filedetails/?id=';
 
 export const MATERIAL_INVULN_BLU = 'models/effects/invulnfx_blue.vmt';

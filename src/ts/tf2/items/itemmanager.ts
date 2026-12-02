@@ -2,7 +2,7 @@ import { WeaponManager, WeaponManagerEvents } from 'harmony-3d-utils';
 import { OptionsManager, OptionsManagerEvents } from 'harmony-browser-utils';
 import { setLegacyWarpaint } from 'harmony-tf2-utils';
 import { JSONObject } from 'harmony-types';
-import { Map2 } from 'harmony-utils';
+import { fetchApi, Map2, Map2Iterator } from 'harmony-utils';
 import { Tf2Character } from '../characters/character';
 import { FIRST_LEGACY_WARPAINT, LAST_LEGACY_WARPAINT, TF2_REPOSITORY, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from '../constants';
 import { ItemFilterAttribute, SetItemFilter, Tf2LoadoutController } from '../controller';
@@ -26,7 +26,7 @@ export class Tf2ItemManager {
 	static #currentCharacter: Tf2Character | null = null;
 	//static #characterClass: Tf2Class | null = null;
 	static #lang = 'english';
-	static readonly #itemTemplates = new Map<string, Tf2ItemTemplate>();
+	static readonly #itemTemplates = new Map2<string, number, Tf2ItemTemplate>();
 	static readonly #effectTemplates = new Map2<Tf2EffectType, number, Tf2EffectTemplate>();
 	static #loadItemsPromise?: Promise<void>;
 	static #initMedalsPromise?: Promise<void>;
@@ -40,6 +40,7 @@ export class Tf2ItemManager {
 	static #sortField = 'index';
 	static #sortFieldSfm = 'updated';
 	static #randomOrder = new Map2<string, string, number>();
+	static workshopUrl = WORKSHOP_URL;
 
 	static {
 		this.#initListeners();
@@ -127,15 +128,15 @@ export class Tf2ItemManager {
 		}
 	}
 
-	static getItems(): Map<string, Tf2ItemTemplate> {
-		return new Map<string, Tf2ItemTemplate>(this.#itemTemplates);
+	static getItems(): Map2<string, number, Tf2ItemTemplate> {
+		return new Map2<string, number, Tf2ItemTemplate>(this.#itemTemplates);
 	}
 
-	static getItemTemplate(id: string | number, style?: number): Tf2ItemTemplate | null {
-		if (style !== undefined) {
+	static getItemTemplate(id: string | number, style: number = 0): Tf2ItemTemplate | null {
+		if (typeof id === 'string' && !id.includes('~')) {
 			id += '~' + String(style);
 		}
-		return this.#itemTemplates.get(String(id)) ?? this.#itemTemplates.get(String(id) + '~0') ?? null;
+		return this.#itemTemplates.get(String(id), style) ?? this.#itemTemplates.get(String(id) + '~' + String(style), style) ?? this.#itemTemplates.get(String(id) + '~0', style) ?? null;
 	}
 
 	static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null {
@@ -160,9 +161,9 @@ export class Tf2ItemManager {
 		return null;
 	}
 
-	static getFilteredItems(excluded: { e: number }/*TODO: find a better way to do that*/): [Map<string, Tf2ItemTemplate>, Map<string, Tf2ItemTemplate>] {
-		const filteredItems = new Map<string, Tf2ItemTemplate>();
-		const conflictingItems = new Map<string, Tf2ItemTemplate>();
+	static getFilteredItems(excluded: { e: number }/*TODO: find a better way to do that*/): [Map2<string, number, Tf2ItemTemplate>, Map2<string, number, Tf2ItemTemplate>] {
+		const filteredItems = new Map2<string, number, Tf2ItemTemplate>();
+		const conflictingItems = new Map2<string, number, Tf2ItemTemplate>();
 		excluded.e = 0;
 
 		const activeItems = new Set<Tf2Item>;
@@ -173,14 +174,14 @@ export class Tf2ItemManager {
 			}
 		}
 
-		for (const [id, itemTemplate] of this.#itemTemplates) {
+		for (const [id, style, itemTemplate] of this.#itemTemplates) {
 			const match = this.#filters.matchFilter(itemTemplate, excluded, this.#currentCharacter?.characterClass ?? null, activeItems)
 			if (match == ItemFilterResult.Ok || match == ItemFilterResult.Conflicting) {
-				filteredItems.set(id, itemTemplate);
+				filteredItems.set(id, style, itemTemplate);
 			}
 
 			if (match == ItemFilterResult.Conflicting) {
-				conflictingItems.set(id, itemTemplate);
+				conflictingItems.set(id, style, itemTemplate);
 			}
 		}
 		return [filteredItems, conflictingItems];
@@ -286,7 +287,7 @@ export class Tf2ItemManager {
 			const itemTemplate = new Tf2ItemTemplate(itemIndex, itemDefinition);
 			//item.id = itemIndex;
 
-			this.#itemTemplates.set(itemIndex, itemTemplate);
+			this.#itemTemplates.set(itemIndex, 0/*TODO: check style*/, itemTemplate);
 
 			const collection = itemTemplate.getCollection();
 			if (collection) {
@@ -421,11 +422,11 @@ export class Tf2ItemManager {
 
 	static #sortByName(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					const aname = a[1].name.toLowerCase();
-					const bname = b[1].name.toLowerCase();
+					const aname = a[2].name.toLowerCase();
+					const bname = b[2].name.toLowerCase();
 					return aname < bname ? -sortingDirection : sortingDirection;
 				}
 			);
@@ -434,11 +435,11 @@ export class Tf2ItemManager {
 
 	static #sortBySlot(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					const aSlot = a[1].getItemSlot() ?? '';
-					const bSlot = b[1].getItemSlot() ?? '';
+					const aSlot = a[2].getItemSlot() ?? '';
+					const bSlot = b[2].getItemSlot() ?? '';
 
 					if (aSlot < bSlot) {
 						return -sortingDirection;
@@ -446,8 +447,8 @@ export class Tf2ItemManager {
 					if (aSlot > bSlot) {
 						return sortingDirection;
 					}
-					const aname = a[1].name;
-					const bname = b[1].name;
+					const aname = a[2].name;
+					const bname = b[2].name;
 					return aname < bname ? -sortingDirection : sortingDirection;
 				}
 			);
@@ -456,11 +457,11 @@ export class Tf2ItemManager {
 
 	static #sortBySubscriptions(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					const aSubscription = a[1].getSubscriptions() ?? 0;
-					const bSubscription = b[1].getSubscriptions() ?? 0;
+					const aSubscription = a[2].getSubscriptions() ?? 0;
+					const bSubscription = b[2].getSubscriptions() ?? 0;
 
 					if (aSubscription < bSubscription) {
 						return -sortingDirection;
@@ -468,8 +469,8 @@ export class Tf2ItemManager {
 					if (aSubscription > bSubscription) {
 						return sortingDirection;
 					}
-					const aname = a[1].name;
-					const bname = b[1].name;
+					const aname = a[2].name;
+					const bname = b[2].name;
 					return aname < bname ? -sortingDirection : sortingDirection;
 				}
 			);
@@ -478,11 +479,11 @@ export class Tf2ItemManager {
 
 	static #sortByCreationTime(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					const aSubscription = a[1].getCreated() ?? 0;
-					const bSubscription = b[1].getCreated() ?? 0;
+					const aSubscription = a[2].getCreated() ?? 0;
+					const bSubscription = b[2].getCreated() ?? 0;
 
 					if (aSubscription < bSubscription) {
 						return -sortingDirection;
@@ -490,8 +491,8 @@ export class Tf2ItemManager {
 					if (aSubscription > bSubscription) {
 						return sortingDirection;
 					}
-					const aname = a[1].name;
-					const bname = b[1].name;
+					const aname = a[2].name;
+					const bname = b[2].name;
 					return aname < bname ? -sortingDirection : sortingDirection;
 				}
 			);
@@ -500,11 +501,11 @@ export class Tf2ItemManager {
 
 	static #sortByLastUpdate(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					const aSubscription = a[1].getUpdated() ?? 0;
-					const bSubscription = b[1].getUpdated() ?? 0;
+					const aSubscription = a[2].getUpdated() ?? 0;
+					const bSubscription = b[2].getUpdated() ?? 0;
 
 					if (aSubscription < bSubscription) {
 						return -sortingDirection;
@@ -512,8 +513,8 @@ export class Tf2ItemManager {
 					if (aSubscription > bSubscription) {
 						return sortingDirection;
 					}
-					const aname = a[1].name;
-					const bname = b[1].name;
+					const aname = a[2].name;
+					const bname = b[2].name;
 					return aname < bname ? -sortingDirection : sortingDirection;
 				}
 			);
@@ -522,7 +523,7 @@ export class Tf2ItemManager {
 
 	static #sortRandom(): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
 					let order = self.#randomOrder.get(a[0], b[0]);
@@ -538,18 +539,18 @@ export class Tf2ItemManager {
 
 	static #sortByIndex(sortingDirection: number): void {
 		const self = this;
-		this.#itemTemplates[Symbol.iterator] = function* (): MapIterator<[string, Tf2ItemTemplate]> {
+		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
-					if (a[1].name.toLowerCase().includes('romevision')) {
+					if (a[2].name.toLowerCase().includes('romevision')) {
 						return 1;
 					}
-					if (b[1].name.toLowerCase().includes('romevision')) {
+					if (b[2].name.toLowerCase().includes('romevision')) {
 						return -1;
 					}
 
-					const aname = a[1].id;
-					const bname = b[1].id;
+					const aname = a[2].id;
+					const bname = b[2].id;
 					const aId = parseInt(aname, 10);
 					const bId = parseInt(bname, 10);
 
@@ -589,7 +590,7 @@ export class Tf2ItemManager {
 	}
 
 	static async #getWeaponByModel(path: string): Promise<string | null> {
-		for (const [i, template] of this.#itemTemplates) {
+		for (const [i, style, template] of this.#itemTemplates) {
 			if (template.isWarPaintable() && await template.getModel('') == path) {
 				return i;
 			}
@@ -601,10 +602,10 @@ export class Tf2ItemManager {
 		if (!this.#initWorkshopPromise) {
 			this.#initWorkshopPromise = new Promise<void>((resolve): void => {
 				(async (): Promise<void> => {
-					const response = await fetch(WORKSHOP_URL);
-					const json = await response.json();
-					if (json) {
-						this.#addWorkshopItems(json)
+					const { response } = await fetchApi<JSONObject>(this.workshopUrl, 'get-items', 1);
+					//const json = await result.response.result;
+					if (response.success) {
+						this.#addWorkshopItems(response.result!)
 					}
 
 					Tf2LoadoutController.dispatchEvent('itemsloaded');
@@ -620,18 +621,19 @@ export class Tf2ItemManager {
 			return;
 		}
 
-		if (!responseJson.result || responseJson.result != '1') {
-			return;
-		}
-
 		const itemList = responseJson.items as JSONObject[];
 		if (!itemList) {
 			return;
 		}
 
 		for (const item of itemList) {
-			item.id = String(item.id as number);
-			item.image_inventory = item.previewurl;
+			item.id = String(item.publishedfileid as number);
+			//item.image_inventory = item.preview_url;
+			if ((item.preview_url as string)?.startsWith('/')) {
+				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
+			} else {
+				item.image_inventory = item.preview_url;
+			}
 			item.is_workshop = true;
 			item.name = item.title;
 			item.workshopMetadata = null;
@@ -640,8 +642,8 @@ export class Tf2ItemManager {
 			// Create used_by_classes list from tags
 			if (item.tags) {
 				item.used_by_classes = {};
-				const tagList = (item.tags as string).split(';');
-				for (const tag of tagList) {
+				//const tagList = (item.tags as string).split(';');
+				for (const tag of item.tags as string[]) {
 					//const tag = tagList[tagIndex];
 					switch (tag) {
 						case 'Demoman':
@@ -660,7 +662,7 @@ export class Tf2ItemManager {
 			}
 
 			const itemTemplate = new Tf2ItemTemplate('w' + item.id, item);
-			this.#itemTemplates.set(itemTemplate.id, itemTemplate);
+			this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
 
 			//const keywords = '';
 			if (item.player_bodygroups) {
@@ -746,7 +748,7 @@ export class Tf2ItemManager {
 			item.paintable = false;
 
 			const itemTemplate = new Tf2ItemTemplate(item.id, item);
-			this.#itemTemplates.set(itemTemplate.id, itemTemplate);
+			this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
 
 			//const keywords = '';
 			if (item.player_bodygroups) {
