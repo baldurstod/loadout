@@ -133,10 +133,7 @@ export class Tf2ItemManager {
 	}
 
 	static getItemTemplate(id: string | number, style: number = 0): Tf2ItemTemplate | null {
-		if (typeof id === 'string' && !id.includes('~')) {
-			id += '~' + String(style);
-		}
-		return this.#itemTemplates.get(String(id), style) ?? this.#itemTemplates.get(String(id) + '~' + String(style), style) ?? this.#itemTemplates.get(String(id) + '~0', style) ?? null;
+		return this.#itemTemplates.get(String(id), style) ?? null;
 	}
 
 	static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null {

@@ -2990,6 +2990,7 @@ class Tf2ItemManager {
     static #sortField = 'index';
     static #sortFieldSfm = 'updated';
     static #randomOrder = new Map2();
+    static workshopUrl = WORKSHOP_URL;
     static {
         this.#initListeners();
         this.#setSortingType('index');
@@ -3063,10 +3064,13 @@ class Tf2ItemManager {
         return new Map2(this.#itemTemplates);
     }
     static getItemTemplate(id, style = 0) {
+        return this.#itemTemplates.get(String(id), style) ?? null;
+        /*
         if (typeof id === 'string' && !id.includes('~')) {
             id += '~' + String(style);
         }
         return this.#itemTemplates.get(String(id), style) ?? this.#itemTemplates.get(String(id) + '~' + String(style), style) ?? this.#itemTemplates.get(String(id) + '~0', style) ?? null;
+        */
     }
     static getEffectTemplate(type, id) {
         return this.#effectTemplates.get(type, id) ?? null;
@@ -3461,7 +3465,7 @@ class Tf2ItemManager {
         if (!this.#initWorkshopPromise) {
             this.#initWorkshopPromise = new Promise((resolve) => {
                 (async () => {
-                    const { response } = await fetchApi(WORKSHOP_URL, 'get-items', 1);
+                    const { response } = await fetchApi(this.workshopUrl, 'get-items', 1);
                     //const json = await result.response.result;
                     if (response.success) {
                         this.#addWorkshopItems(response.result);

@@ -697,6 +697,7 @@ export declare class Tf2Item {
 
 export declare class Tf2ItemManager {
     #private;
+    static workshopUrl: string;
     static setCurrentCharacter(character: Tf2Character): void;
     static setLang(lang: string): void;
     static getItems(): Map2<string, number, Tf2ItemTemplate>;
