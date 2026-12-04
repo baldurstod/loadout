@@ -291,6 +291,8 @@ export declare function getPaintByTint(tint: number): Paints | null;
 
 export declare function getPersonaId(slot: string): number;
 
+export declare function getSortDirectionAsNumber(direction: SortDirection): number;
+
 export declare function getTf2ClassAnimations(tf2Class: Tf2Class): ClassAnimations | null;
 
 export declare function getTf2TeamId(team: Tf2Team): 0 | 1;
@@ -477,6 +479,10 @@ export declare enum SfmSortField {
     Created = "sfm-created",
     Random = "sfm-random"
 }
+
+export declare type SortDirection = 'ascending' | 'descending';
+
+export declare type SortField = 'name' | 'index' | 'slot' | 'subscriptions' | 'updated' | 'created' | 'random';
 
 export declare const STEAM_PROFILE_URL = "https://steamcommunity.com/profiles/";
 
@@ -718,6 +724,18 @@ export declare class Tf2ItemManager {
     static initTournamentMedals(): Promise<void>;
 }
 
+export declare type Tf2ItemSortDirection = {
+    source: Tf2ItemSource;
+    direction: SortDirection;
+};
+
+export declare type Tf2ItemSortField = {
+    source: Tf2ItemSource;
+    field: SortField;
+};
+
+export declare type Tf2ItemSource = 'tf2' | 'tf2workshop' | 'sfmworkshop';
+
 export declare class Tf2ItemTemplate {
     #private;
     readonly id: string;
@@ -795,11 +813,9 @@ export declare class Tf2LoadoutController {
     static addEventListener(type: 'sfmitemsloaded', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'systemsloaded', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'setitemfilter', callback: (evt: CustomEvent<SetItemFilter>) => void, options?: AddEventListenerOptions | boolean): void;
-    static addEventListener(type: 'setitemsortascending', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
-    static addEventListener(type: 'setsfmitemsortascending', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
+    static addEventListener(type: 'setitemsortdirection', callback: (evt: CustomEvent<Tf2ItemSortDirection>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'filtersupdated', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
-    static addEventListener(type: 'setitemsorttype', callback: (evt: CustomEvent<string>) => void, options?: AddEventListenerOptions | boolean): void;
-    static addEventListener(type: 'setsfmsortfield', callback: (evt: CustomEvent<string>) => void, options?: AddEventListenerOptions | boolean): void;
+    static addEventListener(type: 'setitemsortfield', callback: (evt: CustomEvent<Tf2ItemSortField>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'itempinned', callback: (evt: CustomEvent<ItemPinned>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'setinvulnerable', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
     static addEventListener(type: 'setragdoll', callback: (evt: CustomEvent<Ragdoll>) => void, options?: AddEventListenerOptions | boolean): void;
@@ -818,11 +834,9 @@ export declare class Tf2LoadoutController {
     static dispatchEvent(type: 'sfmitemsloaded', options?: CustomEventInit<void>): boolean;
     static dispatchEvent(type: 'systemsloaded', options?: CustomEventInit<void>): boolean;
     static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<SetItemFilter>): boolean;
-    static dispatchEvent(type: 'setitemsortascending', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
-    static dispatchEvent(type: 'setsfmitemsortascending', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
+    static dispatchEvent(type: 'setitemsortdirection', options: Tf2LoadoutControllerEventInit<Tf2ItemSortDirection>): boolean;
     static dispatchEvent(type: 'filtersupdated', options?: CustomEventInit<void>): boolean;
-    static dispatchEvent(type: 'setitemsorttype', options: Tf2LoadoutControllerEventInit<string>): boolean;
-    static dispatchEvent(type: 'setsfmsortfield', options: Tf2LoadoutControllerEventInit<string>): boolean;
+    static dispatchEvent(type: 'setitemsortfield', options: Tf2LoadoutControllerEventInit<Tf2ItemSortField>): boolean;
     static dispatchEvent(type: 'itempinned', options: Tf2LoadoutControllerEventInit<ItemPinned>): boolean;
     static dispatchEvent(type: 'setinvulnerable', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
     static dispatchEvent(type: 'setragdoll', options: Tf2LoadoutControllerEventInit<Ragdoll>): boolean;
@@ -837,7 +851,7 @@ export declare class Tf2LoadoutController {
     static removeEventListener(type: Tf2LoadoutControllerEvent, callback: EventListenerOrEventListenerObject | null, options?: EventListenerOptions | boolean): void;
 }
 
-export declare type Tf2LoadoutControllerEvent = 'itemadded' | 'itemremoved' | 'inititems' | 'itemsloaded' | 'sfmitemsloaded' | 'systemsloaded' | 'setitemfilter' | 'setitemsortascending' | 'setsfmitemsortascending' | 'filtersupdated' | 'setitemsorttype' | 'setsfmsortfield' | 'itempinned' | 'setinvulnerable' | 'setragdoll' | 'setanim' | 'setapplytoall' | 'usebots' | 'importpresets' | 'changeanimframe' | 'characterchanged' | 'activatemeettheteammap' | 'presetsupdated';
+export declare type Tf2LoadoutControllerEvent = 'itemadded' | 'itemremoved' | 'inititems' | 'itemsloaded' | 'sfmitemsloaded' | 'systemsloaded' | 'setitemfilter' | 'setitemsortdirection' | 'filtersupdated' | 'setitemsortfield' | 'itempinned' | 'setinvulnerable' | 'setragdoll' | 'setanim' | 'setapplytoall' | 'usebots' | 'importpresets' | 'changeanimframe' | 'characterchanged' | 'activatemeettheteammap' | 'presetsupdated';
 
 export declare interface Tf2LoadoutControllerEventInit<T = any> extends EventInit {
     detail: T;

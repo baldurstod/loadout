@@ -1,3 +1,4 @@
+import { SortDirection, SortField } from '../common';
 import { Ragdoll, Tf2Character } from './characters/character';
 import { UsePlayerModels } from './enums';
 import { Tf2Item } from './items/item';
@@ -11,11 +12,9 @@ export type Tf2LoadoutControllerEvent =
 	| 'sfmitemsloaded'
 	| 'systemsloaded'
 	| 'setitemfilter'
-	| 'setitemsortascending'
-	| 'setsfmitemsortascending'
+	| 'setitemsortdirection'
 	| 'filtersupdated'
-	| 'setitemsorttype'
-	| 'setsfmsortfield'
+	| 'setitemsortfield'
 	| 'itempinned'
 	| 'setinvulnerable'
 	| 'setragdoll'
@@ -45,11 +44,9 @@ export class Tf2LoadoutController {
 	static addEventListener(type: 'sfmitemsloaded', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'systemsloaded', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'setitemfilter', callback: (evt: CustomEvent<SetItemFilter>) => void, options?: AddEventListenerOptions | boolean): void;
-	static addEventListener(type: 'setitemsortascending', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
-	static addEventListener(type: 'setsfmitemsortascending', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
+	static addEventListener(type: 'setitemsortdirection', callback: (evt: CustomEvent<Tf2ItemSortDirection>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'filtersupdated', callback: (evt: CustomEvent<void>) => void, options?: AddEventListenerOptions | boolean): void;
-	static addEventListener(type: 'setitemsorttype', callback: (evt: CustomEvent<string>) => void, options?: AddEventListenerOptions | boolean): void;
-	static addEventListener(type: 'setsfmsortfield', callback: (evt: CustomEvent<string>) => void, options?: AddEventListenerOptions | boolean): void;
+	static addEventListener(type: 'setitemsortfield', callback: (evt: CustomEvent<Tf2ItemSortField>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'itempinned', callback: (evt: CustomEvent<ItemPinned>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'setinvulnerable', callback: (evt: CustomEvent<boolean>) => void, options?: AddEventListenerOptions | boolean): void;
 	static addEventListener(type: 'setragdoll', callback: (evt: CustomEvent<Ragdoll>) => void, options?: AddEventListenerOptions | boolean): void;
@@ -72,11 +69,9 @@ export class Tf2LoadoutController {
 	static dispatchEvent(type: 'sfmitemsloaded', options?: CustomEventInit<void>): boolean;
 	static dispatchEvent(type: 'systemsloaded', options?: CustomEventInit<void>): boolean;
 	static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<SetItemFilter>): boolean;
-	static dispatchEvent(type: 'setitemsortascending', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
-	static dispatchEvent(type: 'setsfmitemsortascending', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
+	static dispatchEvent(type: 'setitemsortdirection', options: Tf2LoadoutControllerEventInit<Tf2ItemSortDirection>): boolean;
 	static dispatchEvent(type: 'filtersupdated', options?: CustomEventInit<void>): boolean;
-	static dispatchEvent(type: 'setitemsorttype', options: Tf2LoadoutControllerEventInit<string>): boolean;
-	static dispatchEvent(type: 'setsfmsortfield', options: Tf2LoadoutControllerEventInit<string>): boolean;
+	static dispatchEvent(type: 'setitemsortfield', options: Tf2LoadoutControllerEventInit<Tf2ItemSortField>): boolean;
 	static dispatchEvent(type: 'itempinned', options: Tf2LoadoutControllerEventInit<ItemPinned>): boolean;
 	static dispatchEvent(type: 'setinvulnerable', options: Tf2LoadoutControllerEventInit<boolean>): boolean;
 	static dispatchEvent(type: 'setragdoll', options: Tf2LoadoutControllerEventInit<Ragdoll>): boolean;
@@ -128,4 +123,16 @@ export type SetItemFilter = {
 export type ItemPinned = {
 	item: Tf2ItemTemplate;
 	pinned: boolean;
+}
+
+export type Tf2ItemSource = 'tf2' | 'tf2workshop' | 'sfmworkshop';
+
+export type Tf2ItemSortDirection = {
+	source: Tf2ItemSource;
+	direction: SortDirection;
+}
+
+export type Tf2ItemSortField = {
+	source: Tf2ItemSource;
+	field: SortField;
 }

@@ -3,9 +3,10 @@ import { OptionsManager, OptionsManagerEvents } from 'harmony-browser-utils';
 import { setLegacyWarpaint } from 'harmony-tf2-utils';
 import { JSONObject } from 'harmony-types';
 import { fetchApi, Map2, Map2Iterator } from 'harmony-utils';
+import { getSortDirectionAsNumber, SortDirection, SortField } from '../../common';
 import { Tf2Character } from '../characters/character';
 import { FIRST_LEGACY_WARPAINT, LAST_LEGACY_WARPAINT, TF2_REPOSITORY, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from '../constants';
-import { ItemFilterAttribute, SetItemFilter, Tf2LoadoutController } from '../controller';
+import { ItemFilterAttribute, SetItemFilter, Tf2ItemSource, Tf2LoadoutController } from '../controller';
 import { Tf2Effect } from '../effects/effect';
 import { Tf2EffectTemplate, Tf2EffectType } from '../effects/effecttemplate';
 import { Tf2Item } from './item';
@@ -26,7 +27,7 @@ export class Tf2ItemManager {
 	static #currentCharacter: Tf2Character | null = null;
 	//static #characterClass: Tf2Class | null = null;
 	static #lang = 'english';
-	static readonly #itemTemplates = new Map2<string, number, Tf2ItemTemplate>();
+	static readonly #itemTemplates = new Map2<string, number, Tf2ItemTemplate>();//TODO: turn into a map3: add source as a key
 	static readonly #effectTemplates = new Map2<Tf2EffectType, number, Tf2EffectTemplate>();
 	static #loadItemsPromise?: Promise<void>;
 	static #initMedalsPromise?: Promise<void>;
@@ -34,17 +35,15 @@ export class Tf2ItemManager {
 	static #initSfmWorkshopPromise?: Promise<void>;
 	static readonly #itemCollections = new Set<string>();
 	static readonly #equipRegions = new Set<string>();
-	static #sortingDirection = 1;
-	static #sortingDirectionSfm = 1;
+	static #sortingDirection = new Map<Tf2ItemSource, SortDirection>([['tf2', 'ascending'], ['tf2workshop', 'descending'], ['sfmworkshop', 'descending']]);
 	static #sfmRequest = 0;
-	static #sortField = 'index';
-	static #sortFieldSfm = 'updated';
+	static #sortField = new Map<Tf2ItemSource, SortField>([['tf2', 'index'], ['tf2workshop', 'index'], ['sfmworkshop', 'updated']]);
 	static #randomOrder = new Map2<string, string, number>();
 	static workshopUrl = WORKSHOP_URL;
 
 	static {
 		this.#initListeners();
-		this.#setSortingType('index');
+		this.#updateSortField();
 	}
 
 	static setCurrentCharacter(character: Tf2Character): void {
@@ -65,21 +64,13 @@ export class Tf2ItemManager {
 
 	static #initListeners(): void {
 		Tf2LoadoutController.addEventListener('setitemfilter', event => this.#setItemFilter(event.detail));
-		Tf2LoadoutController.addEventListener('setitemsortascending', event => {
-			this.#sortingDirection = event.detail ? 1 : -1;
-			this.#updateSfmFilter();
+		Tf2LoadoutController.addEventListener('setitemsortdirection', event => {
+			this.#sortingDirection.set(event.detail.source, event.detail.direction);
+			this.#updateSortField();
 		});
-		Tf2LoadoutController.addEventListener('setsfmitemsortascending', event => {
-			this.#sortingDirectionSfm = event.detail ? 1 : -1;
-			this.#updateSfmFilter();
-		});
-		Tf2LoadoutController.addEventListener('setitemsorttype', event => {
-			this.#sortField = event.detail;
-			this.#setSortingType(this.#sortField);
-		});
-		Tf2LoadoutController.addEventListener('setsfmsortfield', event => {
-			this.#sortFieldSfm = event.detail;
-			this.#setSortingType(this.#sortFieldSfm);
+		Tf2LoadoutController.addEventListener('setitemsortfield', event => {
+			this.#sortField.set(event.detail.source, event.detail.field);
+			this.#updateSortField();
 		});
 
 		Tf2LoadoutController.addEventListener('itempinned', event => this.#pinItem(event.detail.item, event.detail.pinned));
@@ -94,38 +85,35 @@ export class Tf2ItemManager {
 			this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
 		});
 
+		// TODO: remove OptionsManagerEvents
 		OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned((event as CustomEvent).detail.value));
 
 		OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', event => {
-			this.#updateSfmFilter();
+			//this.#updateSfmFilter();
 			Tf2LoadoutController.dispatchEvent('filtersupdated');
 		});
 
 		OptionsManagerEvents.addEventListener('app.items.filter.text', event => {
-			this.#updateSfmFilter();
-		});
-
-		OptionsManagerEvents.addEventListener('app.items.sfm.sort.field', () => {
-			this.#updateSfmSortField();
-			this.#updateSfmFilter();
+			//this.#updateSfmFilter();
 		});
 	}
 
 	static #setItemFilter(filter: SetItemFilter): void {
 		this.#filters.setAttribute(filter.attribute, filter.value);
-		Tf2LoadoutController.dispatchEvent('filtersupdated');
 
 		if (filter.attribute == ItemFilterAttribute.Workshop) {
 			this.initWorkshopItems();
 		}
 
 		if (filter.attribute == ItemFilterAttribute.SfmWorkshop) {
-			this.#updateSfmFilter();
+			this.#initSfmWorkshopItems();
 		}
 
 		if (filter.attribute == ItemFilterAttribute.TournamentMedals) {
 			this.initTournamentMedals();
 		}
+		this.#updateSortField();
+		Tf2LoadoutController.dispatchEvent('filtersupdated');
 	}
 
 	static getItems(): Map2<string, number, Tf2ItemTemplate> {
@@ -384,13 +372,19 @@ export class Tf2ItemManager {
 	}
 	*/
 
-	static #setSortingType(type: string/*TODO: create enum*/): void {
-		let sortingDirection: number = this.#sortingDirection;
+	static #updateSortField(): void {
+		let sortingDirection: number = getSortDirectionAsNumber(this.#sortingDirection.get('tf2')!);
+		let sortingField: SortField = this.#sortField.get('tf2')!;
+		if (this.#filters.workshop) {
+			sortingDirection = getSortDirectionAsNumber(this.#sortingDirection.get('tf2workshop')!);
+			sortingField = this.#sortField.get('tf2workshop')!;
+		}
 		if (this.#filters.sfmWorkshop) {
-			sortingDirection = this.#sortingDirectionSfm;
+			sortingDirection = getSortDirectionAsNumber(this.#sortingDirection.get('sfmworkshop')!);
+			sortingField = this.#sortField.get('sfmworkshop')!;
 		}
 
-		switch (type) {
+		switch (sortingField) {
 			case 'name':
 				this.#sortByName(sortingDirection);
 				break;
@@ -412,7 +406,7 @@ export class Tf2ItemManager {
 			case 'random':
 				this.#sortRandom();
 				break;
-			default: console.error(`unsupported field: ${type}`);
+			default: console.error(`unsupported field: ${sortingField}`);
 				break;
 		}
 	}
@@ -666,19 +660,6 @@ export class Tf2ItemManager {
 				//keywords = item.player_bodygroups.join(' ');//TODO
 			}
 		}
-	}
-
-	static async #updateSfmSortField(): Promise<void> {
-		if (!this.#filters.sfmWorkshop) {
-			this.#setSortingType(this.#sortField);
-		} else {
-			this.#setSortingType(this.#sortFieldSfm);
-		}
-	}
-
-	static async #updateSfmFilter(): Promise<void> {
-		this.#updateSfmSortField();
-		this.#initSfmWorkshopItems();
 	}
 
 	static async #initSfmWorkshopItems(): Promise<void> {

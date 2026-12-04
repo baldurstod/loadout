@@ -11,6 +11,9 @@ var CameraType;
     CameraType["Orbit"] = "orbit";
     CameraType["FreeFly"] = "freefly";
 })(CameraType || (CameraType = {}));
+function getSortDirectionAsNumber(direction) {
+    return direction === 'ascending' ? 1 : -1;
+}
 
 const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/';
 
@@ -2976,7 +2979,7 @@ class Tf2ItemManager {
     static #currentCharacter = null;
     //static #characterClass: Tf2Class | null = null;
     static #lang = 'english';
-    static #itemTemplates = new Map2();
+    static #itemTemplates = new Map2(); //TODO: turn into a map3: add source as a key
     static #effectTemplates = new Map2();
     static #loadItemsPromise;
     static #initMedalsPromise;
@@ -2984,16 +2987,14 @@ class Tf2ItemManager {
     static #initSfmWorkshopPromise;
     static #itemCollections = new Set();
     static #equipRegions = new Set();
-    static #sortingDirection = 1;
-    static #sortingDirectionSfm = 1;
+    static #sortingDirection = new Map([['tf2', 'ascending'], ['tf2workshop', 'descending'], ['sfmworkshop', 'descending']]);
     static #sfmRequest = 0;
-    static #sortField = 'index';
-    static #sortFieldSfm = 'updated';
+    static #sortField = new Map([['tf2', 'index'], ['tf2workshop', 'index'], ['sfmworkshop', 'updated']]);
     static #randomOrder = new Map2();
     static workshopUrl = WORKSHOP_URL;
     static {
         this.#initListeners();
-        this.#setSortingType('index');
+        this.#updateSortField();
     }
     static setCurrentCharacter(character) {
         this.#currentCharacter = character;
@@ -3010,21 +3011,13 @@ class Tf2ItemManager {
     }
     static #initListeners() {
         Tf2LoadoutController.addEventListener('setitemfilter', event => this.#setItemFilter(event.detail));
-        Tf2LoadoutController.addEventListener('setitemsortascending', event => {
-            this.#sortingDirection = event.detail ? 1 : -1;
-            this.#updateSfmFilter();
+        Tf2LoadoutController.addEventListener('setitemsortdirection', event => {
+            this.#sortingDirection.set(event.detail.source, event.detail.direction);
+            this.#updateSortField();
         });
-        Tf2LoadoutController.addEventListener('setsfmitemsortascending', event => {
-            this.#sortingDirectionSfm = event.detail ? 1 : -1;
-            this.#updateSfmFilter();
-        });
-        Tf2LoadoutController.addEventListener('setitemsorttype', event => {
-            this.#sortField = event.detail;
-            this.#setSortingType(this.#sortField);
-        });
-        Tf2LoadoutController.addEventListener('setsfmsortfield', event => {
-            this.#sortFieldSfm = event.detail;
-            this.#setSortingType(this.#sortFieldSfm);
+        Tf2LoadoutController.addEventListener('setitemsortfield', event => {
+            this.#sortField.set(event.detail.source, event.detail.field);
+            this.#updateSortField();
         });
         Tf2LoadoutController.addEventListener('itempinned', event => this.#pinItem(event.detail.item, event.detail.pinned));
         Tf2LoadoutController.addEventListener('itemadded', () => Tf2LoadoutController.dispatchEvent('filtersupdated'));
@@ -3034,43 +3027,35 @@ class Tf2ItemManager {
             const detail = event.detail;
             this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
         });
+        // TODO: remove OptionsManagerEvents
         OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned(event.detail.value));
         OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', event => {
-            this.#updateSfmFilter();
+            //this.#updateSfmFilter();
             Tf2LoadoutController.dispatchEvent('filtersupdated');
         });
         OptionsManagerEvents.addEventListener('app.items.filter.text', event => {
-            this.#updateSfmFilter();
-        });
-        OptionsManagerEvents.addEventListener('app.items.sfm.sort.field', () => {
-            this.#updateSfmSortField();
-            this.#updateSfmFilter();
+            //this.#updateSfmFilter();
         });
     }
     static #setItemFilter(filter) {
         this.#filters.setAttribute(filter.attribute, filter.value);
-        Tf2LoadoutController.dispatchEvent('filtersupdated');
         if (filter.attribute == ItemFilterAttribute.Workshop) {
             this.initWorkshopItems();
         }
         if (filter.attribute == ItemFilterAttribute.SfmWorkshop) {
-            this.#updateSfmFilter();
+            this.#initSfmWorkshopItems();
         }
         if (filter.attribute == ItemFilterAttribute.TournamentMedals) {
             this.initTournamentMedals();
         }
+        this.#updateSortField();
+        Tf2LoadoutController.dispatchEvent('filtersupdated');
     }
     static getItems() {
         return new Map2(this.#itemTemplates);
     }
     static getItemTemplate(id, style = 0) {
         return this.#itemTemplates.get(String(id), style) ?? null;
-        /*
-        if (typeof id === 'string' && !id.includes('~')) {
-            id += '~' + String(style);
-        }
-        return this.#itemTemplates.get(String(id), style) ?? this.#itemTemplates.get(String(id) + '~' + String(style), style) ?? this.#itemTemplates.get(String(id) + '~0', style) ?? null;
-        */
     }
     static getEffectTemplate(type, id) {
         return this.#effectTemplates.get(type, id) ?? null;
@@ -3286,12 +3271,18 @@ class Tf2ItemManager {
         }
     }
     */
-    static #setSortingType(type /*TODO: create enum*/) {
-        let sortingDirection = this.#sortingDirection;
-        if (this.#filters.sfmWorkshop) {
-            sortingDirection = this.#sortingDirectionSfm;
+    static #updateSortField() {
+        let sortingDirection = getSortDirectionAsNumber(this.#sortingDirection.get('tf2'));
+        let sortingField = this.#sortField.get('tf2');
+        if (this.#filters.workshop) {
+            sortingDirection = getSortDirectionAsNumber(this.#sortingDirection.get('tf2workshop'));
+            sortingField = this.#sortField.get('tf2workshop');
         }
-        switch (type) {
+        if (this.#filters.sfmWorkshop) {
+            sortingDirection = getSortDirectionAsNumber(this.#sortingDirection.get('sfmworkshop'));
+            sortingField = this.#sortField.get('sfmworkshop');
+        }
+        switch (sortingField) {
             case 'name':
                 this.#sortByName(sortingDirection);
                 break;
@@ -3314,7 +3305,7 @@ class Tf2ItemManager {
                 this.#sortRandom();
                 break;
             default:
-                console.error(`unsupported field: ${type}`);
+                console.error(`unsupported field: ${sortingField}`);
                 break;
         }
     }
@@ -3524,18 +3515,6 @@ class Tf2ItemManager {
             //const keywords = '';
             if (item.player_bodygroups) ;
         }
-    }
-    static async #updateSfmSortField() {
-        if (!this.#filters.sfmWorkshop) {
-            this.#setSortingType(this.#sortField);
-        }
-        else {
-            this.#setSortingType(this.#sortFieldSfm);
-        }
-    }
-    static async #updateSfmFilter() {
-        this.#updateSfmSortField();
-        this.#initSfmWorkshopItems();
     }
     static async #initSfmWorkshopItems() {
         if (!this.#filters.sfmWorkshop) {
@@ -5904,4 +5883,4 @@ class Tf2CharacterManager {
     }
 }
 
-export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getTf2ClassAnimations, getTf2TeamId, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };
+export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getSortDirectionAsNumber, getTf2ClassAnimations, getTf2TeamId, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };
