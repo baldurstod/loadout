@@ -92,6 +92,7 @@ export const Tf2CharactersList = new Map<Tf2Class, Tf2CharactersType>([
 	[Tf2Class.SpyInfected, { name: 'spy', type: 'infected', path: 'models/player/spy_infected', icon: spy, npc: 'spy_infected' }],
 	[Tf2Class.EngineerInfected, { name: 'engineer', type: 'infected', path: 'models/player/engineer_infected', icon: engineer, npc: 'engineer_infected' }],
 
+	[Tf2Class.None, { name: 'none', type: 'human', path: 'models/empty', icon: all, hidden: true, npc: 'none' }],
 	[Tf2Class.Empty, { name: 'dummy', type: 'human', path: 'models/empty', icon: all, hidden: true, npc: 'dummy' }],
 	[Tf2Class.CompareWarpaints, { name: 'warpaints', type: 'human', path: 'models/empty', icon: extensionIcon, hidden: true, npc: 'warpaints' }],
 ]);

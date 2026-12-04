@@ -1305,6 +1305,7 @@ const Tf2CharactersList = new Map([
     [Tf2Class.PyroInfected, { name: 'pyro', type: 'infected', path: 'models/player/pyro_infected', icon: img$6, npc: 'pyro_infected' }],
     [Tf2Class.SpyInfected, { name: 'spy', type: 'infected', path: 'models/player/spy_infected', icon: img$2, npc: 'spy_infected' }],
     [Tf2Class.EngineerInfected, { name: 'engineer', type: 'infected', path: 'models/player/engineer_infected', icon: img$9, npc: 'engineer_infected' }],
+    [Tf2Class.None, { name: 'none', type: 'human', path: 'models/empty', icon: img$1, hidden: true, npc: 'none' }],
     [Tf2Class.Empty, { name: 'dummy', type: 'human', path: 'models/empty', icon: img$1, hidden: true, npc: 'dummy' }],
     [Tf2Class.CompareWarpaints, { name: 'warpaints', type: 'human', path: 'models/empty', icon: img, hidden: true, npc: 'warpaints' }],
 ]);
