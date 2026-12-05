@@ -371,8 +371,8 @@ export class Tf2ItemTemplate {
 					const itemRepository = WORKSHOP_UGC_URL + (this.#definition.creator as string) + '/' + itemId + '/' + itemStyle + '/';
 
 					const repositoryName = this.getWorkshopGameRepository();
-					Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository, true));
-					Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/', true));
+					Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository));
+					Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/'));
 
 					this.#definition.repository = repositoryName;
 

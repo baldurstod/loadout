@@ -2906,8 +2906,8 @@ class Tf2ItemTemplate {
                     const url = WORKSHOP_UGC_URL + this.#definition.creator + '/' + itemId + '/' + itemStyle + '/' + itemId + '.json';
                     const itemRepository = WORKSHOP_UGC_URL + this.#definition.creator + '/' + itemId + '/' + itemStyle + '/';
                     const repositoryName = this.getWorkshopGameRepository();
-                    Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository, true));
-                    Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/', true));
+                    Repositories.addRepository(new WebRepository(this.getWorkshopRepository(), itemRepository));
+                    Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/'));
                     this.#definition.repository = repositoryName;
                     const response = await fetch(new Request(url));
                     const json = await response.json();
