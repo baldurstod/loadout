@@ -13,7 +13,7 @@ export class Dota2Units {
 		this.#units.set(id, unit);
 	}
 
-	static addUnits(units: Record<string, Dota2Unit>) {
+	static addUnits(units: Record<string, Dota2Unit>): void {
 		for (const id in units) {
 			const unit = units[id]!;
 			this.addUnit(id, unit);
@@ -75,7 +75,7 @@ export class Dota2Units {
 		return null;
 	}
 
-	static getUnits() {
+	static getUnits(): Map<string, Dota2Unit> {
 		return this.#units;
 	}
 }

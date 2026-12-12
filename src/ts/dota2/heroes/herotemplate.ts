@@ -49,7 +49,7 @@ export class Dota2HeroTemplate {
 		return slots;
 	}
 
-	getSpawnedUnits(): Array<string> {
+	getSpawnedUnits(): string[] {
 		return Array.from((this.#definition.spawned_units as string[]) ?? []);
 	}
 

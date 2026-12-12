@@ -15,7 +15,7 @@ export const DEFAULT_ACTIVITY = 'ACT_DOTA_IDLE';
 export class Dota2Hero {
 	#heroId;
 	#modelId = 0;
-	#template: Dota2HeroTemplate;
+	readonly template: Dota2HeroTemplate;
 	#items = new Map<string, Dota2Item>();
 	#itemsPerSlot = new Map<string, Dota2Item>();
 	bundleItem: Dota2Item | null = null;
@@ -39,7 +39,7 @@ export class Dota2Hero {
 	constructor(heroId: string, scene: Scene) {
 		this.#group = new Group({ parent: scene, quaternion: [0, 0, -1, 1] });// Face -Y
 		this.#heroId = heroId;
-		this.#template = Dota2HeroTemplates.getTemplate(heroId)!;
+		this.template = Dota2HeroTemplates.getTemplate(heroId)!;
 		this.#group.name = this.name;
 		OptionsManagerEvents.addEventListener('app.units.display', event => { this.#positionUnits(event as CustomEvent) });
 	}
@@ -99,32 +99,32 @@ export class Dota2Hero {
 	}
 
 	get name(): string {
-		return this.#template.name;
+		return this.template.name;
 	}
 
 	get id(): string {
-		return this.#template.id;
+		return this.template.id;
 	}
 
 	//todo: NameAliases
 	get heroOrderId(): number {
-		return this.#template.heroOrderId;
+		return this.template.heroOrderId;
 	}
 
 	get itemSlots(): Map<string, Dota2HeroSlot> | undefined {
-		return this.#template.itemSlots;
+		return this.template.itemSlots;
 	}
 
 	isHero(): boolean {
-		return this.#template.isHero();
+		return this.template.isHero();
 	}
 
 	getModelCount(): number {
-		return this.#template.getModelCount();
+		return this.template.getModelCount();
 	}
 
 	getModelPath(): string {
-		return this.#alternateModelPath ?? this.#template.getModelPath(this.#modelId);
+		return this.#alternateModelPath ?? this.template.getModelPath(this.#modelId);
 	}
 
 	async setModelId(modelId: number): Promise<void> {
@@ -191,7 +191,7 @@ export class Dota2Hero {
 		}
 
 		Dota2LoadoutController.dispatchEvent('heroitemremoved', { detail: item });
-		await item.remove();
+		item.remove();
 		this.#items.delete(itemId);
 		this.#itemsPerSlot.delete(item.slot);
 		await this.processModifiers();
@@ -305,7 +305,7 @@ export class Dota2Hero {
 					const model = await Source2ModelManager.createInstance('dota2', modelPath, true);
 					if (model) {
 						model.setVisible(this.#visible);
-						model.skin = Number(modifier.skin ?? 0);
+						await model.setSkinId(Number(modifier.skin ?? 0));
 						const loadoutDefaultOffset = modifier.loadoutDefaultOffset;
 						if (loadoutDefaultOffset) {
 							model.setPosition(stringToVec3(loadoutDefaultOffset));
@@ -425,7 +425,7 @@ export class Dota2Hero {
 		if (model) {
 			this.#group.addChild(model);
 			model.setVisible(this.#visible);
-			model.skin = Number(modifier.skin ?? modifier.item?.skin ?? 0);
+			await model.setSkinId(Number(modifier.skin ?? modifier.item?.skin ?? 0));
 			const loadoutDefaultOffset = modifier.loadoutDefaultOffset;
 			if (loadoutDefaultOffset) {
 				model.setPosition(stringToVec3(loadoutDefaultOffset));
@@ -480,7 +480,7 @@ export class Dota2Hero {
 		if (!model) {
 			return;
 		}
-		model.skin = skin;
+		await model.setSkinId(skin);
 		for (const [, item] of this.#items) {
 			item.setCharacterSkin(skin);
 		}
@@ -573,7 +573,8 @@ export class Dota2Hero {
 		const itemsJSON = characterJSON.items as JSONObject[];
 		if (itemsJSON) {
 			for (const itemJSON of itemsJSON) {
-				const itemId = String(itemJSON.id as number);
+				// eslint-disable-next-line @typescript-eslint/no-base-to-string
+				const itemId = String(itemJSON.id);
 				const item = await this.addItem(itemId);
 				console.info(item);
 			}
@@ -586,8 +587,8 @@ export class Dota2Hero {
 		return this.#units;
 	}
 
-	getSpawnedUnits(): Array<string> {
-		return this.#template.getSpawnedUnits();
+	getSpawnedUnits(): string[] {
+		return this.template.getSpawnedUnits();
 	}
 }
 

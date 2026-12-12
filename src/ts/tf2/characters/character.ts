@@ -42,6 +42,7 @@ export class Tf2Character {
 	#killstreakEffects: [Tf2Effect | null, Tf2Effect | null] = [null, null];
 	#decapitationEffects: [Tf2Effect | null, Tf2Effect | null] = [null, null];
 	#team: Tf2Team = 'red';
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	#readyPromiseResolve!: (value: any) => void;
 	#ready = new Promise<boolean>((resolve) => {
 		this.#readyPromiseResolve = resolve;
@@ -145,7 +146,7 @@ export class Tf2Character {
 						const material = await Source1MaterialManager.getMaterial('tf2', materialOverride);
 						await extraModel.setMaterialOverride(material);
 					} else {
-						extraModel.setSkinId(getTf2TeamId(this.#team));
+						void extraModel.setSkinId(getTf2TeamId(this.#team));
 					}
 				}
 				return;
@@ -183,7 +184,7 @@ export class Tf2Character {
 		const existingItem = this.items.get(template.id);
 
 		if (existingItem) {
-			this.#removeItem(existingItem);
+			void this.#removeItem(existingItem);
 			return [existingItem, false];
 		} else {
 			return [await this.#addItem(template), true];
@@ -215,24 +216,24 @@ export class Tf2Character {
 				const choreo = await ChoreographiesManager.playChoreography('tf2', choreoName, [this.#model]);
 				if (choreo) {
 					choreo.addEventListener(ChoreographyEventType.Stop, () => {
-						item.remove();
+						void item.remove();
 						this.autoSelectAnim();
 					});
 				} else {
-					item.remove();
+					void item.remove();
 				}
 
 				const choreoName2 = item.getCustomTauntPropOutroScenePerClass(npc);
 				const itemModel = await item.getModel();
 				if (choreoName2 && itemModel) {
 					await ChoreographiesManager.init('tf2', './scenes/scenes.image');
-					ChoreographiesManager.playChoreography('tf2', choreoName2, [itemModel]);
+					void ChoreographiesManager.playChoreography('tf2', choreoName2, [itemModel]);
 				}
 			} else {
-				item.remove();
+				void item.remove();
 			}
 		} else {
-			item.remove();
+			void item.remove();
 		}
 		Tf2LoadoutController.dispatchEvent('itemremoved', { detail: item });
 
@@ -249,11 +250,11 @@ export class Tf2Character {
 		(await this.getModel())?.addChild(await item.getModelBlu());
 		(await this.getModel())?.addChild(await item.getModelExtraWearable());
 		await item.setTeam(this.#team);
-		await item.attachSystems(npc);
+		await item.attachSystems();
 
 		if (item.isTaunt()) {
 			if (this.#taunt) {
-				this.#taunt.remove();
+				void this.#taunt.remove();
 				this.items.delete(this.#taunt.id);
 				if (this.#model) {
 					this.#model.useNewAnimSystem = false;
@@ -289,14 +290,14 @@ export class Tf2Character {
 				if (!propChoreo) {
 					this.#model.setProperty('weapon', new Property('model', await item.getModel()));
 				}
-				ChoreographiesManager.playChoreography('tf2', characterChoreo, [this.#model]);
+				void ChoreographiesManager.playChoreography('tf2', characterChoreo, [this.#model]);
 			}
 
 			const itemModel = await item.getModel();
 			if (propChoreo && itemModel) {
 				void itemModel.skeleton?.setParentSkeleton(null);
 				await ChoreographiesManager.init('tf2', './scenes/scenes.image');
-				ChoreographiesManager.playChoreography('tf2', propChoreo, [itemModel]);
+				void ChoreographiesManager.playChoreography('tf2', propChoreo, [itemModel]);
 			}
 		}
 
@@ -341,7 +342,7 @@ export class Tf2Character {
 	#loadoutChanged(): void {
 		this.autoSelectAnim();
 		this.#processSoul();
-		this.#checkBodyGroups();
+		void this.#checkBodyGroups();
 		//Controller.dispatchEvent(new CustomEvent('loadout-changed', { detail: { character: this } }));
 	}
 
@@ -402,7 +403,7 @@ export class Tf2Character {
 	setUserAnim(userAnim: string): void {
 		this.#userAnim = userAnim;
 		if (userAnim) {
-			this.#playAnim(userAnim);
+			void this.#playAnim(userAnim);
 		} else {
 			this.autoSelectAnim();
 		}
@@ -421,7 +422,7 @@ export class Tf2Character {
 		}
 		const pose = this.#voicePose ?? 'stand';
 		if (Tf2Character.autoSelectAnim) {
-			this.#playAnim(pose + '_secondary');
+			void this.#playAnim(pose + '_secondary');
 		}
 		for (const [, item] of this.items) {
 			const animSlot = item.getTemplate().animSlot;
@@ -430,11 +431,11 @@ export class Tf2Character {
 				if (animSlot[0] == '#') {
 					//this.playAnim(animSlot.substring(1) + currentCharacter.npc.toLowerCase());
 				} else if (animSlot[0] == '!') {
-					this.#playAnim(animSlot.substring(1));
+					void this.#playAnim(animSlot.substring(1));
 				} else if (animSlot.toLowerCase() == 'primary2') {
-					this.#playAnim(pose + '_primary');
+					void this.#playAnim(pose + '_primary');
 				} else if (animSlot.toLowerCase() != 'force_not_used') {
-					this.#playAnim(pose + '_' + animSlot);
+					void this.#playAnim(pose + '_' + animSlot);
 				}
 			} else {
 				let slot;
@@ -463,7 +464,7 @@ export class Tf2Character {
 					}
 				}*/
 				if (slot) {
-					this.#playAnim(pose + '_' + slot);
+					void this.#playAnim(pose + '_' + slot);
 				}
 
 			}
@@ -477,7 +478,7 @@ export class Tf2Character {
 				this.#zombieSkin = true;
 			}
 		}
-		this.#refreshSkin();
+		void this.#refreshSkin();
 	}
 
 	#doTauntAttack(tauntAttackName: string | null): void {
@@ -495,15 +496,15 @@ export class Tf2Character {
 		switch (tauntAttackName) {
 			case 'TAUNTATK_ALLCLASS_GUITAR_RIFF':
 				//setEffect(this, 'bl_killtaunt', 'bl_killtaunt', 'no_attachment');
-				this.#addEffect('bl_killtaunt', 'bl_killtaunt');
-				Source1SoundManager.playSound('tf2', 'Taunt.GuitarRiff');
+				void this.#addEffect('bl_killtaunt', 'bl_killtaunt');
+				void Source1SoundManager.playSound('tf2', 'Taunt.GuitarRiff');
 				break;
 			case 'TAUNTATK_MEDIC_HEROIC_TAUNT':
 				//setEffect(this, 'god_rays', 'god_rays', 'no_attachment');
-				this.#addEffect('god_rays', 'god_rays');
-				Source1SoundManager.playSound('tf2', 'Taunt.MedicHeroic');
+				void this.#addEffect('god_rays', 'god_rays');
+				void Source1SoundManager.playSound('tf2', 'Taunt.MedicHeroic');
 				setTimeout((): void => {
-					(async (): Promise<void> => {
+					void (async (): Promise<void> => {
 						await this.#ready;
 						if (!this.#model) {
 							return;
@@ -512,7 +513,7 @@ export class Tf2Character {
 						for (let i = 0; i < MEDIC_RELEASE_DOVE_COUNT; ++i) {
 							const pos = vec3.clone(launchSpot);
 							pos[2] = pos[2] + Math.random() * 30 - 10 + 50;
-							spawnClientsideFlyingBird(pos);
+							void spawnClientsideFlyingBird(pos);
 						}
 					})()
 				}, 3000);
@@ -536,6 +537,7 @@ export class Tf2Character {
 		return effect;
 	}
 
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	async #attachSystem(system: Source1ParticleSystem, attachmentName: string, attachmentType?: any, offset?: vec3): Promise<void> {
 		await this.#ready;
 		this.#model?.attachSystem(system, attachmentName, 0, offset);
@@ -568,7 +570,7 @@ export class Tf2Character {
 		this.effects.add(effect);
 
 		await this.#createEffect(effect);
-		this.#setEffectsTeam();
+		void this.#setEffectsTeam();
 
 		return effect;
 	}
@@ -661,7 +663,7 @@ export class Tf2Character {
 	}
 
 	async #setKillsteakEffect(array: [Tf2Effect | null, Tf2Effect | null], template: Tf2EffectTemplate | null, demoEye: Eye, color?: KillstreakColor): Promise<[Tf2Effect | null, Tf2Effect | null]> {
-		for (let i = 0; i < 2; i++) {
+		for (let i: Eye = 0; i < (2 as Eye); i++) {
 			const effect = array[i]!;
 			if (effect) {
 				effect.system?.stop();
@@ -670,7 +672,7 @@ export class Tf2Character {
 			array[i] = null;
 
 			// No left eye for demoman
-			if ((i as Eye) != demoEye && (this.characterClass == Tf2Class.Demoman || this.characterClass == Tf2Class.DemomanBot)) {
+			if ((i != demoEye) && (this.characterClass == Tf2Class.Demoman || this.characterClass == Tf2Class.DemomanBot)) {
 				continue;
 			}
 
@@ -691,7 +693,7 @@ export class Tf2Character {
 		}
 
 		// Check team color
-		this.#setEffectsTeam();
+		void this.#setEffectsTeam();
 
 		return array;
 	}
@@ -737,7 +739,7 @@ export class Tf2Character {
 		this.#tauntEffect = effect;
 
 		await this.#createEffect(effect);
-		this.#setEffectsTeam();
+		void this.#setEffectsTeam();
 
 		return effect;
 	}
@@ -848,7 +850,7 @@ export class Tf2Character {
 		}
 		await Promise.all(itemPromises);
 
-		this.setDecapitationLevel(preset.decapitationLevel);
+		void this.setDecapitationLevel(preset.decapitationLevel);
 
 		for (const presetEffect of preset.effects) {
 			const template = Tf2ItemManager.getEffectTemplate(presetEffect.getType(), presetEffect.id);
@@ -858,13 +860,13 @@ export class Tf2Character {
 
 			switch (presetEffect.type) {
 				case Tf2PresetEffectType.Unusual:
-					this.addEffect(template);
+					void this.addEffect(template);
 					break;
 				case Tf2PresetEffectType.Killstreak:
-					this.setKillsteakEffect(template, presetEffect.color);
+					void this.setKillsteakEffect(template, presetEffect.color);
 					break;
 				case Tf2PresetEffectType.Taunt:
-					this.setTauntEffect(template);
+					void this.setTauntEffect(template);
 					break;
 			}
 		}
@@ -896,8 +898,8 @@ export class Tf2Character {
 			//item.paintId = presetItem.paint ?? DEFAULT_PAINT_ID;
 			//item.weaponEffectId = presetItem.weaponEffect;
 			item.setWeaponEffectId(presetItem.weaponEffect ?? null);
-			item.showFestivizer(presetItem.showFestivizer);
-			item.setKillCount(presetItem.killCount ?? null);
+			void item.showFestivizer(presetItem.showFestivizer);
+			void item.setKillCount(presetItem.killCount ?? null);
 			item.setSheen(presetItem.sheen ?? 0);
 		}
 	}
@@ -909,7 +911,7 @@ export class Tf2Character {
 
 	removeAllItems(): void {
 		for (const [, item] of this.items) {
-			this.#removeItem(item);
+			void this.#removeItem(item);
 		}
 	}
 
@@ -917,8 +919,8 @@ export class Tf2Character {
 		for (const effect of this.effects) {
 			this.removeEffect(effect);
 		}
-		this.setKillsteakEffect(null);
-		this.setTauntEffect(null);
+		void this.setKillsteakEffect(null);
+		void this.setTauntEffect(null);
 	}
 
 	async copy(other: Tf2Character): Promise<void> {
@@ -927,8 +929,8 @@ export class Tf2Character {
 		for (const [, copiedItem] of other.items) {
 			const item = await this.addItem(copiedItem.getTemplate());
 
-			item.setKillCount(copiedItem.getKillCount());
-			item.showFestivizer(copiedItem.getShowFestivizer());
+			void item.setKillCount(copiedItem.getKillCount());
+			void item.showFestivizer(copiedItem.getShowFestivizer());
 			item.setCustomTexture(copiedItem.getCustomTexture());
 			item.critBoost(copiedItem.isCritBoosted());
 			item.setPaint(copiedItem.getPaint());
@@ -952,20 +954,20 @@ export class Tf2Character {
 
 		const tauntEffect = other.getTauntEffect();
 		if (tauntEffect) {
-			this.setTauntEffect(tauntEffect.template);
+			void this.setTauntEffect(tauntEffect.template);
 		}
 
 		const killstreakEffects = other.getKillstreakEffects();
 		if (killstreakEffects) {
 			for (const effect of killstreakEffects) {
 				if (effect) {
-					this.setKillsteakEffect(effect.template, effect.killstreakColor);
+					void this.setKillsteakEffect(effect.template, effect.killstreakColor);
 				}
 			}
 		}
 
 		if (other.getDecapitationLevel() > 0) {
-			this.setDecapitationLevel(other.getDecapitationLevel());
+			void this.setDecapitationLevel(other.getDecapitationLevel());
 		}
 	}
 }

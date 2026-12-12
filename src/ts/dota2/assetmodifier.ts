@@ -47,43 +47,43 @@ export class Dota2AssetModifier {
 		this.#definition = definition;
 	}
 
-	get item() {
+	get item(): Dota2Item | null {
 		return this.#item;
 	}
 
-	get type() {
+	get type(): Dota2AssetModifierType | undefined {
 		return this.#definition.type;
 	}
 
-	get asset() {
+	get asset(): string | undefined {
 		return this.#definition.asset;
 	}
 
-	get modifier() {
+	get modifier(): string | undefined {
 		return this.#definition.modifier;
 	}
 
-	get persona() {
+	get persona(): string | undefined {
 		return this.#definition.persona;
 	}
 
-	get skin() {
+	get skin(): string | undefined {
 		return this.#definition.skin;
 	}
 
-	get style() {
-		return this.#definition.style ?? 0;
+	get style(): string {
+		return this.#definition.style ?? "0";
 	}
 
-	get loadoutDefaultOffset() {
+	get loadoutDefaultOffset(): string | undefined {
 		return this.#definition.loadout_default_offset;
 	}
 
-	get level() {
+	get level(): string | undefined {
 		return this.#definition.level;
 	}
 
-	get value() {
+	get value(): string | undefined {
 		return this.#definition.value;
 	}
 }

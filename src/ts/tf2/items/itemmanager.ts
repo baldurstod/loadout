@@ -78,22 +78,29 @@ export class Tf2ItemManager {
 		Tf2LoadoutController.addEventListener('itemadded', () => Tf2LoadoutController.dispatchEvent('filtersupdated'));
 		Tf2LoadoutController.addEventListener('itemremoved', () => Tf2LoadoutController.dispatchEvent('filtersupdated'));
 
-		Tf2LoadoutController.addEventListener('inititems', () => this.initItems());
+		Tf2LoadoutController.addEventListener('inititems', () => { void this.initItems() });
 
 		WeaponManager.addEventListener(WeaponManagerEvents.AddWarpaint, event => {
-			const detail = (event as CustomEvent).detail;
-			this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
+			const detail = (event as CustomEvent).detail as {
+				p1: string;
+				p2: string;
+				p3: string;
+				p4: string;
+			};
+
+			void this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
 		});
 
 		// TODO: remove OptionsManagerEvents
-		OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned((event as CustomEvent).detail.value));
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+		OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned((event as CustomEvent).detail.value as string[]));
 
-		OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', event => {
+		OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', () => {
 			//this.#updateSfmFilter();
 			Tf2LoadoutController.dispatchEvent('filtersupdated');
 		});
 
-		OptionsManagerEvents.addEventListener('app.items.filter.text', event => {
+		OptionsManagerEvents.addEventListener('app.items.filter.text', () => {
 			//this.#updateSfmFilter();
 		});
 	}
@@ -102,15 +109,15 @@ export class Tf2ItemManager {
 		this.#filters.setAttribute(filter.attribute, filter.value);
 
 		if (filter.attribute == ItemFilterAttribute.Workshop) {
-			this.initWorkshopItems();
+			void this.initWorkshopItems();
 		}
 
 		if (filter.attribute == ItemFilterAttribute.SfmWorkshop) {
-			this.#initSfmWorkshopItems();
+			void this.#initSfmWorkshopItems();
 		}
 
 		if (filter.attribute == ItemFilterAttribute.TournamentMedals) {
-			this.initTournamentMedals();
+			void this.initTournamentMedals();
 		}
 		this.#updateSortField();
 		Tf2LoadoutController.dispatchEvent('filtersupdated');
@@ -120,7 +127,7 @@ export class Tf2ItemManager {
 		return new Map2<string, number, Tf2ItemTemplate>(this.#itemTemplates);
 	}
 
-	static getItemTemplate(id: string | number, style: number = 0): Tf2ItemTemplate | null {
+	static getItemTemplate(id: string | number, style = 0): Tf2ItemTemplate | null {
 		return this.#itemTemplates.get(String(id), style) ?? null;
 	}
 
@@ -223,11 +230,11 @@ export class Tf2ItemManager {
 		if (!this.#loadItemsPromise) {
 			this.#loadItemsPromise = new Promise((resolve) => {
 				const url = `${TF2_REPOSITORY}generated/items/items_${this.#lang}.json?t=${new Date().getTime()}`;
-				fetch(new Request(url)).then((response) => {
-					response.json().then((json) => {
+				void fetch(new Request(url)).then((response) => {
+					void response.json().then((json: JSONObject) => {
 						if (json) {
-							this.#initItems2(json.items);
-							this.#initEffects(json.systems);
+							this.#initItems2(json.items as JSONObject);
+							this.#initEffects(json.systems as JSONObject);
 							Tf2LoadoutController.dispatchEvent('itemsloaded');
 							Tf2LoadoutController.dispatchEvent('systemsloaded');
 							resolve();
@@ -282,9 +289,10 @@ export class Tf2ItemManager {
 				itemTemplate.addKeyword(collection);
 			}
 
-
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const it: any/*TODO:better type*/ = {};
 			//it.view = this.#createItemView(item, it);
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
 			it.item = itemTemplate;
 			/*
 			if (item.hide) {
@@ -406,13 +414,12 @@ export class Tf2ItemManager {
 			case 'random':
 				this.#sortRandom();
 				break;
-			default: console.error(`unsupported field: ${sortingField}`);
+			default: console.error(`unsupported field: ${sortingField as string}`);
 				break;
 		}
 	}
 
 	static #sortByName(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -425,7 +432,6 @@ export class Tf2ItemManager {
 	}
 
 	static #sortBySlot(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -447,7 +453,6 @@ export class Tf2ItemManager {
 	}
 
 	static #sortBySubscriptions(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -469,7 +474,6 @@ export class Tf2ItemManager {
 	}
 
 	static #sortByCreationTime(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -491,7 +495,6 @@ export class Tf2ItemManager {
 	}
 
 	static #sortByLastUpdate(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -513,6 +516,7 @@ export class Tf2ItemManager {
 	}
 
 	static #sortRandom(): void {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
@@ -529,7 +533,6 @@ export class Tf2ItemManager {
 	}
 
 	static #sortByIndex(sortingDirection: number): void {
-		const self = this;
 		this.#itemTemplates[Symbol.iterator] = function* (): Map2Iterator<[string, number, Tf2ItemTemplate]> {
 			yield* [...this.entries()].sort(
 				(a, b) => {
@@ -581,7 +584,7 @@ export class Tf2ItemManager {
 	}
 
 	static async #getWeaponByModel(path: string): Promise<string | null> {
-		for (const [i, style, template] of this.#itemTemplates) {
+		for (const [i, , template] of this.#itemTemplates) {
 			if (template.isWarPaintable() && await template.getModel('') == path) {
 				return i;
 			}
@@ -592,7 +595,7 @@ export class Tf2ItemManager {
 	static async initWorkshopItems(): Promise<void> {
 		if (!this.#initWorkshopPromise) {
 			this.#initWorkshopPromise = new Promise<void>((resolve): void => {
-				(async (): Promise<void> => {
+				void (async (): Promise<void> => {
 					const { response } = await fetchApi<JSONObject>(this.workshopUrl, 'get-items', 1);
 					//const json = await result.response.result;
 					if (response.success) {
@@ -618,10 +621,11 @@ export class Tf2ItemManager {
 		}
 
 		for (const item of itemList) {
-			item.id = String(item.publishedfileid as number);
+			// eslint-disable-next-line @typescript-eslint/no-base-to-string
+			item.id = String(item.publishedfileid);
 			//item.image_inventory = item.preview_url;
 			if ((item.preview_url as string)?.startsWith('/')) {
-				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
+				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + (item.preview_url as string);
 			} else {
 				item.image_inventory = item.preview_url;
 			}
@@ -669,7 +673,7 @@ export class Tf2ItemManager {
 
 		if (!this.#initSfmWorkshopPromise) {
 			this.#initSfmWorkshopPromise = new Promise<void>((resolve): void => {
-				(async (): Promise<void> => {
+				void (async (): Promise<void> => {
 					const response = await fetch('__sfmEndpoint__/api', {
 						method: 'POST',
 						headers: {
@@ -686,7 +690,7 @@ export class Tf2ItemManager {
 							*/
 						}),
 					});
-					const json = await response.json();
+					const json = await response.json() as JSONObject;
 					if (json) {
 						this.#addSfmWorkshopItems(json)
 					}
@@ -714,9 +718,10 @@ export class Tf2ItemManager {
 		}
 
 		for (const item of itemList) {
-			item.id = String(item.publishedfileid as number);
+			// eslint-disable-next-line @typescript-eslint/no-base-to-string
+			item.id = String(item.publishedfileid);
 			if ((item.preview_url as string)?.startsWith('/')) {
-				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
+				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + (item.preview_url as string);
 			} else {
 				item.image_inventory = item.preview_url;
 			}
@@ -738,11 +743,11 @@ export class Tf2ItemManager {
 	static async initTournamentMedals(): Promise<void> {
 		if (!this.#initMedalsPromise) {
 			this.#initMedalsPromise = new Promise<void>((resolve): void => {
-				(async (): Promise<void> => {
+				void (async (): Promise<void> => {
 					const response = await fetch(`${TF2_REPOSITORY}generated/items/medals_${this.#lang}.json`);
-					const json = await response.json();
+					const json = await response.json() as JSONObject;
 					if (json) {
-						this.#initItems2(json.items, true);
+						this.#initItems2(json.items as JSONObject, true);
 					}
 					Tf2LoadoutController.dispatchEvent('itemsloaded');
 					resolve();

@@ -146,12 +146,12 @@ export class Tf2ItemTemplate {
 	}
 
 	get redSkin(): number {
-		const skinRed = Number(this.#definition.skin_red as string);
+		const skinRed = Number(this.#definition.skin_red);
 		return isNaN(skinRed) ? 0 : skinRed;
 	}
 
 	get bluSkin(): number {
-		const skinBlu = Number(this.#definition.skin_blu as string);
+		const skinBlu = Number(this.#definition.skin_blu);
 		return isNaN(skinBlu) ? 1 : skinBlu;
 	}
 
@@ -255,8 +255,8 @@ export class Tf2ItemTemplate {
 		return this.#definition.custom_taunt_prop_outro_scene_per_class as Record<string, string>;
 	}
 
-	getImportSessionClasses(): Record<string, any> | undefined {
-		return (this.#definition.import_session as JSONObject | undefined)?.classes as Record<string, any>;
+	getImportSessionClasses(): Record<string, JSONObject> | undefined {
+		return (this.#definition.import_session as JSONObject | undefined)?.classes as Record<string, JSONObject>;
 	}
 
 	get tauntAttackName(): string | null {
@@ -268,7 +268,7 @@ export class Tf2ItemTemplate {
 	}
 
 	get tauntSuccessSoundLoopOffset(): number {
-		return Number(this.#definition.taunt_success_sound_loop_offset as string) /*TODO: improve type*/;;
+		return Number(this.#definition.taunt_success_sound_loop_offset) /*TODO: improve type*/;;
 	}
 
 	getMaterialOverride(): string {
@@ -363,7 +363,7 @@ export class Tf2ItemTemplate {
 	async #initWorkshopItemMetadatas(): Promise<void> {
 		if (!this.#initWorkshopPromise) {
 			this.#initWorkshopPromise = new Promise<void>((resolve): void => {
-				(async (): Promise<void> => {
+				void (async (): Promise<void> => {
 
 					const itemId = this.#definition.id as string;
 					const itemStyle = this.#definition.style as string;
@@ -377,8 +377,8 @@ export class Tf2ItemTemplate {
 					this.#definition.repository = repositoryName;
 
 					const response = await fetch(new Request(url));
-					const json = await response.json();
-					const jsonItem = json?.item;
+					const json = await response.json() as JSONObject;
+					const jsonItem = json?.item as JSONObject;
 					const keys = [
 						'model_player',
 						'model_player_per_class',
@@ -402,8 +402,8 @@ export class Tf2ItemTemplate {
 								if (typeof jsonValue == 'string') {
 									await addVcd(repositoryName, jsonValue);
 								} else {
-									for (const key2 in jsonValue) {
-										await addVcd(repositoryName, jsonValue[key2]);
+									for (const key2 in (jsonValue as JSONObject)) {
+										await addVcd(repositoryName, (jsonValue as JSONObject)[key2] as string);
 									}
 								}
 							}
@@ -418,11 +418,11 @@ export class Tf2ItemTemplate {
 	}
 
 	getWorkshopGameRepository(): string {
-		return `tf2_workshop_${this.#definition.id}_${this.#definition.style}_game`;
+		return `tf2_workshop_${this.#definition.id as string}_${this.#definition.style as string}_game`;
 	}
 
 	getWorkshopRepository(): string {
-		return `tf2_workshop_${this.#definition.id}`;
+		return `tf2_workshop_${this.#definition.id as string}`;
 	}
 }
 

@@ -1,4 +1,4 @@
-import { vec3 } from 'gl-matrix';
+import { ReadonlyVec3, vec3 } from 'gl-matrix';
 import { JSONArray, JSONObject } from 'harmony-types';
 import { Tf2EffectType } from '../effects/effecttemplate';
 import { KillstreakColor } from '../paints/killstreaks';
@@ -157,10 +157,10 @@ export class Tf2PresetEffect {
 			this.type = json.type as Tf2PresetEffectType;
 		}
 		if (json.offset !== undefined) {
-			vec3.copy(this.offset, json.offset as any);
+			vec3.copy(this.offset, json.offset as ReadonlyVec3);
 		}
 		if (json.color !== undefined) {
-			this.color = json.color as any;
+			this.color = json.color as KillstreakColor;
 		}
 		return true;
 	}

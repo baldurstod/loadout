@@ -21,7 +21,7 @@ export class FlyingBird {
 		this.flAccelZ = flAccelZ;
 		this.flSpeed = flSpeed;
 		this.flGlideTime = flGlideTime;
-		this.#init();
+		void this.#init();
 	}
 
 	async #init(): Promise<void> {
@@ -34,7 +34,8 @@ export class FlyingBird {
 		this.parent?.parent?.addChild(dove);
 
 		const tickEvent = (event: Event): void => {
-			const delta = (event as CustomEvent).detail.delta;
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+			const delta = (event as CustomEvent).detail.delta as number;
 			this.flyZ += this.flAccelZ * delta;
 			this.flyAngle += this.flyAngleRate * delta;
 			const forward = vec3.create();
@@ -42,7 +43,7 @@ export class FlyingBird {
 			forward[1] = Math.sin(this.flyAngle);
 			forward[2] = this.flyZ;
 			vec3.normalize(forward, forward);
-			dove.setQuaternion(quat.rotationTo(quat.create(), [1, 0, 0], forward));
+			dove.setOrientation(quat.rotationTo(quat.create(), [1, 0, 0], forward) as quat);
 			vec3.scale(forward, forward, delta * this.flSpeed);
 			//console.log(forward);
 			dove.setPosition(vec3.add(forward, forward, dove._position));

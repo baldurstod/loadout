@@ -1,6 +1,7 @@
 import { vec3, vec4 } from 'gl-matrix';
 import { Material, Source1MaterialManager, Source1ModelInstance, Source1ParticleControler, Source1ParticleSystem } from 'harmony-3d';
 import { WeaponManager } from 'harmony-3d-utils';
+import { JSONObject } from 'harmony-types';
 import { addTF2Model } from '../addtf2model';
 import { Ragdoll, Tf2Character } from '../characters/character';
 import { MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED } from '../constants';
@@ -46,6 +47,7 @@ export class Tf2Item {
 	changeTextureSize?: number;
 	#customTexture: string | null = null;
 
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	#readyPromiseResolve!: (value: any) => void;
 	#ready = new Promise<boolean>((resolve) => {
 		this.#readyPromiseResolve = resolve;
@@ -86,7 +88,7 @@ export class Tf2Item {
 				//modelLayer.addEntity(this.#stattrakModule);
 				if (await this.#stattrakModule) {
 					//this.#model?.addChild(await this.#stattrakModule);
-					this.#refreshSkin();
+					void this.#refreshSkin();
 				}
 			}
 		}
@@ -98,7 +100,7 @@ export class Tf2Item {
 			module.materialsParams['StatTrakNumber'] = count;
 			const stattrackBone = this.#model?.getBoneByName('c_weapon_stattrack');
 			if (stattrackBone) {
-				stattrackBone.scale = [stattrakScale, stattrakScale, stattrakScale];
+				stattrackBone.setScale([stattrakScale, stattrakScale, stattrakScale]);
 			}
 		}
 	}
@@ -144,13 +146,13 @@ export class Tf2Item {
 					break;
 			}
 
-			this.#setMaterialOverride(materialName);
+			void this.#setMaterialOverride(materialName);
 		} else {
-			this.#setMaterialOverride(null);
+			void this.#setMaterialOverride(null);
 
 			const materialOverride = this.#itemTemplate.getMaterialOverride();
 			if (materialOverride) {
-				this.#setMaterialOverride(materialOverride);
+				void this.#setMaterialOverride(materialOverride);
 			} else {
 				await this.#model?.setSkinId(skin);
 			}
@@ -274,7 +276,7 @@ export class Tf2Item {
 				this.#festivizerModel = await addTF2Model(this.#model, festivizerPath, this.getRepository(), this.#itemTemplate.name + ' Festivizer');
 				if (this.#festivizerModel) {
 					//this.#model?.addChild(this.#festivizerModel);
-					this.#refreshSkin();
+					void this.#refreshSkin();
 				}
 			}
 		}
@@ -307,7 +309,7 @@ export class Tf2Item {
 		} else {
 			this.#critBoost = !this.#critBoost;
 		}
-		this.#refreshSkin();
+		void this.#refreshSkin();
 	}
 
 	isCritBoosted(): boolean {
@@ -368,22 +370,22 @@ export class Tf2Item {
 	}
 
 
-	async attachSystems(npc: string): Promise<void> {
+	async attachSystems(): Promise<void> {
 		if (!this.#model) {
 			return;
 		}
 
-		let s = Tf2ItemManager.getEffectTemplate(Tf2EffectType.Cosmetic, Number(this.#itemTemplate.setAttachedParticleStatic));
+		const s = Tf2ItemManager.getEffectTemplate(Tf2EffectType.Cosmetic, Number(this.#itemTemplate.setAttachedParticleStatic));
 		if (s) {
-			let sys = await Source1ParticleControler.createSystem('tf2', s.getSystem());
+			const sys = await Source1ParticleControler.createSystem('tf2', s.getSystem());
 			sys.start();
 			this.#model.attachSystem(sys, s.getAttachment());
 		}
 
-		let attachedParticlesystems = this.#itemTemplate.attachedParticlesystems;
+		const attachedParticlesystems = this.#itemTemplate.attachedParticlesystems;
 		if (attachedParticlesystems) {
-			for (let attachedSystem of attachedParticlesystems) {
-				let sys = await Source1ParticleControler.createSystem('tf2', attachedSystem.system);
+			for (const attachedSystem of attachedParticlesystems) {
+				const sys = await Source1ParticleControler.createSystem('tf2', attachedSystem.system);
 				sys.start();
 				this.#model.attachSystem(sys, attachedSystem.attachment);
 			}
@@ -442,7 +444,7 @@ export class Tf2Item {
 					}
 				}
 			} else {
-				this.#refreshPaint();
+				void this.#refreshPaint();
 			}
 		}
 	}
@@ -467,7 +469,7 @@ export class Tf2Item {
 	}
 
 	updatePaintColor(): void {
-		this.#refreshPaint();
+		void this.#refreshPaint();
 	}
 
 	async #setMaterialOverride(materialOverride: string | null): Promise<void> {
@@ -496,7 +498,7 @@ export class Tf2Item {
 			if (sheen == null) {
 				//this.#model.sheen = null;
 			} else {
-				this.#refreshSheen();
+				void this.#refreshSheen();
 			}
 		} else {
 			// TODO: character sheen
@@ -565,7 +567,7 @@ export class Tf2Item {
 			return null;
 		}
 		const c = importSessionClasses[npc];
-		return c?.['animation']?.['source_file'] ?? null;
+		return (c?.['animation'] as JSONObject)?.['source_file'] as string ?? null;
 	}
 
 	getTauntAttackName(): string | null {
@@ -590,8 +592,8 @@ export class Tf2Item {
 		if (particleSuffix && weaponEffect) {
 			//item.weaponEffects = item.weaponEffects || {};
 
-			(async (): Promise<void> => {
-				let systemName = COMMUNITY_SPARKLE_EFFECT === weaponEffectId ? weaponEffect[0] : `weapon_unusual_${weaponEffect[0]}_${particleSuffix}`;
+			void (async (): Promise<void> => {
+				const systemName = COMMUNITY_SPARKLE_EFFECT === weaponEffectId ? weaponEffect[0] : `weapon_unusual_${weaponEffect[0]}_${particleSuffix}`;
 				const particleSystem1 = await Source1ParticleControler.createSystem('tf2', systemName);
 				//particleSystem1.visible = true;
 

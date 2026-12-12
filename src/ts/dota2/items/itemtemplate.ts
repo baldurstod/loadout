@@ -1,18 +1,25 @@
-import { JSONObject } from 'harmony-types';
+import { JSONObject, JSONValue } from 'harmony-types';
+
+export type Dota2ItemDefinition = {
+	id: number;
+	baseItem?: string;
+	name?: string;
+	[key: string]: JSONValue;
+}
 
 export class Dota2ItemTemplate {
-	#definition;
+	#definition: Dota2ItemDefinition;
 
-	constructor(definition: JSONObject) {
+	constructor(definition: Dota2ItemDefinition) {
 		this.#definition = definition;
 	}
 
-	get name() {
-		return (this.#definition.name as string) ?? '';
+	get name(): string {
+		return this.#definition.name ?? '';
 	}
 
-	get imageInventory() {
-		return this.#definition.imageInventory;
+	get imageInventory(): string {
+		return this.#definition.imageInventory as string;
 	}
 
 	get slot(): string {
@@ -23,7 +30,7 @@ export class Dota2ItemTemplate {
 		return String(this.#definition.id);
 	}
 
-	getModelName(styleId: number, model: number = 0): string {
+	getModelName(styleId: number, model = 0): string {
 		const style = (this.#definition.styles as JSONObject)?.[styleId] as JSONObject;
 		if (model == 0) {
 			return (style?.model_player as string | undefined) ?? (this.#definition.modelPlayer as string | undefined) ?? '';
@@ -32,28 +39,28 @@ export class Dota2ItemTemplate {
 		}
 	}
 
-	get repository() {
-		return this.#definition.repository;
+	get repository(): string {
+		return this.#definition.repository as string;
 	}
 
-	get isBaseItem() {
-		return this.#definition.baseItem == 1;
+	get isBaseItem(): boolean {
+		return this.#definition.baseItem == '1';
 	}
 
-	get bundle() {
-		return this.#definition.bundle;
+	get bundle(): string | undefined {
+		return this.#definition.bundle as string;
 	}
 
-	get assetModifiers() {
-		return this.#definition.assetmodifiers;
+	get assetModifiers(): JSONObject[] {
+		return this.#definition.assetmodifiers as JSONObject[];
 	}
 
-	get rarity() {
-		return this.#definition.rarity;
+	get rarity(): string | undefined {
+		return this.#definition.rarity as string;
 	}
 
-	get skin() {
-		return this.#definition.skin;
+	get skin(): string | undefined {
+		return this.#definition.skin as string;
 	}
 
 	getSkin(styleId: number): number {
@@ -62,15 +69,15 @@ export class Dota2ItemTemplate {
 
 	}
 
-	hasStyles() {
+	hasStyles(): boolean {
 		return Object.keys(this.#definition.styles ?? {}).length > 1;
 	}
 
-	getStyle(styleId: number) {
+	getStyle(styleId: number): JSONObject {
 		return (this.#definition.styles as JSONObject)?.[styleId] as JSONObject;
 	}
 
-	getStyles() {
+	getStyles(): Map<string, JSONObject> {
 		const ret = new Map<string, JSONObject>();
 		const styles = this.#definition.styles as JSONObject;
 		if (styles) {

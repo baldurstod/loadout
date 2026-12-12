@@ -41,12 +41,12 @@ export class Dota2Item {
 		if (this.#model) {
 			this.#model.setVisible(this.#visible);
 			this.#model.playSequence('ACT_DOTA_IDLE');
-			this.#model.skin = this.skin;
+			await this.#model.setSkinId(this.skin);
 		}
 		return this.#model;
 	}
 
-	async playSequence(sequenceName: string) {
+	async playSequence(sequenceName: string): Promise<void> {
 		for (const entity of this.getExtraEntities()) {
 			(entity as Source2ModelInstance)?.playSequence?.(sequenceName);
 		}
@@ -58,11 +58,11 @@ export class Dota2Item {
 		model.playSequence?.(sequenceName);
 	}
 
-	getExtraEntities() {
+	getExtraEntities(): Set<Entity> {
 		return this.#extraEntities;
 	}
 
-	async remove() {
+	remove(): void {
 		this.#model?.remove();
 		this.#clearExtraEntities();
 	}
@@ -87,11 +87,11 @@ export class Dota2Item {
 		return this.#visible ?? true;
 	}
 
-	get character() {
+	get character(): Dota2Hero {
 		return this.#hero;
 	}
 
-	get name() {
+	get name(): string {
 		return this.#template.name;
 	}
 
@@ -99,11 +99,11 @@ export class Dota2Item {
 		return this.#template.id;
 	}
 
-	get imageInventory() {
+	get imageInventory(): string {
 		return this.#template.imageInventory;
 	}
 
-	get slot() {
+	get slot(): string {
 		return this.#template.slot;
 	}
 
@@ -111,7 +111,7 @@ export class Dota2Item {
 		return this.#alternateModelName ?? this.#template.getModelName(this.#style) ?? '';
 	}
 
-	get assetModifiers() {
+	get assetModifiers(): JSONObject[] {
 		return this.#template.assetModifiers;
 	}
 
@@ -123,7 +123,7 @@ export class Dota2Item {
 		this.#style = style;
 	}
 
-	get style() {
+	get style(): number {
 		return this.#style;
 	}
 
@@ -131,27 +131,27 @@ export class Dota2Item {
 		this.#style = styleId;
 
 		//TODO: put that in the caller
-		this.#hero.processModifiers();
+		void this.#hero.processModifiers();
 	}
 
-	hasStyles() {
+	hasStyles(): boolean {
 		return this.#template.hasStyles();
 	}
 
-	getStyle(styleId: number) {
+	getStyle(styleId: number): JSONObject {
 		return this.#template.getStyle(styleId);
 	}
 
-	getStyles() {
+	getStyles(): Map<string, JSONObject> {
 		return this.#template.getStyles();
 	}
 
-	getPersonaId() {
+	getPersonaId(): number {
 		return getPersonaId(this.#template.slot)
 	}
 
-	getAssetModifiers() {
-		const modifiers = this.assetModifiers as JSONObject[];
+	getAssetModifiers(): Dota2AssetModifier[] {
+		const modifiers = this.assetModifiers;
 		const ret = Array.from(this.extraAssetModifiers);
 
 		if (modifiers) {
@@ -164,7 +164,7 @@ export class Dota2Item {
 		return ret;
 	}
 
-	#clearExtraEntities() {
+	#clearExtraEntities(): void {
 		for (const extraEntity of this.#extraEntities) {
 			extraEntity.remove();
 		}
@@ -193,7 +193,7 @@ export class Dota2Item {
 
 		const model = await this.getModel();
 		if (model) {
-			model.skin = this.skin;
+			void model.setSkinId(this.skin);
 			model.setAttribute('desaturate', OptionsManager.getItem('app.items.desaturate'));
 
 			model.setBodyGroup('arcana', this.#arcanaLevel ?? 0);
@@ -211,7 +211,7 @@ export class Dota2Item {
 						break;
 					}
 					const systemName = replacements.get(modifier.modifier) ?? modifier.modifier;
-					let system = await Source2ParticleManager.getSystem('dota2', systemName/*, snapshotModifiers TODO */);
+					const system = await Source2ParticleManager.getSystem('dota2', systemName/*, snapshotModifiers TODO */);
 					if (!system) {
 						break;
 					}
@@ -233,7 +233,7 @@ export class Dota2Item {
 					const model = await Source2ModelManager.createInstance('dota2', modelName, true);
 					if (model) {
 						model.setVisible(this.#visible);
-						model.skin = Number(modifier.skin ?? 0);
+						void model.setSkinId(Number(modifier.skin ?? 0));
 						this.#extraEntities.add(model);
 					}
 					break;
@@ -300,9 +300,9 @@ export class Dota2Item {
 					const clientsideModel = await Source2ModelManager.createInstance('dota2', clientsideModelName, true);
 					if (clientsideModel) {
 						clientsideModel.setVisible(this.#visible);
-						clientsideModel.skin = Number(modifier.skin ?? this.skin ?? 0);
+						void clientsideModel.setSkinId(Number(modifier.skin ?? this.skin ?? 0));
 						this.#extraEntities.add(clientsideModel);
-						clientsideModel.position = position;
+						clientsideModel.setPosition(position);
 
 						if (extraModel) {
 							const model = await Source2ModelManager.createInstance('dota2', extraModel, true);
@@ -331,8 +331,8 @@ export class Dota2Item {
 		}
 	}
 
-	reparentChilds() {
-		for (let child of this.#childEntities) {
+	reparentChilds(): void {
+		for (const child of this.#childEntities) {
 			this.#model?.removeChild(child);
 			this.#model?.addChild(child);
 		}
@@ -345,17 +345,17 @@ export class Dota2Item {
 		}
 	}
 
-	setCharacterSkin(skin: number) {
+	setCharacterSkin(skin: number): void {
 		if (!this.#template.isBaseItem) {
 			this.#heroSkin = skin;
 		}
 	}
 
-	setArcanaLevel(arcanaLevel: number | undefined) {
+	setArcanaLevel(arcanaLevel: number | undefined): void {
 		this.#arcanaLevel = arcanaLevel;
 	}
 
-	async #resetModel() {
+	async #resetModel(): Promise<void> {
 		const oldModel = await this.getModel();
 		if (oldModel) {
 			oldModel.remove();
@@ -363,6 +363,6 @@ export class Dota2Item {
 		this.#model = null;
 		//this.#modelPromise = null;
 
-		const model = await this.getModel();
+		await this.getModel();
 	}
 }

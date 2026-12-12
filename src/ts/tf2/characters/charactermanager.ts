@@ -59,15 +59,16 @@ export class Tf2CharacterManager {
 	static {
 		GraphicsEvents.addEventListener('tick', () => this.#updatePaintColor());
 		GraphicsEvents.addEventListener('pick', (event: Event) => this.#pickedModel(event as CustomEvent<GraphicPickEvent>));
-		Tf2LoadoutController.addEventListener('setinvulnerable', event => { this.#setInvulnerable(event.detail); return; },);
-		Tf2LoadoutController.addEventListener('setragdoll', event => { this.#setRagdoll(event.detail); return; },);
+		Tf2LoadoutController.addEventListener('setinvulnerable', event => { void this.#setInvulnerable(event.detail); return; },);
+		Tf2LoadoutController.addEventListener('setragdoll', event => { void this.#setRagdoll(event.detail); return; },);
 		Tf2LoadoutController.addEventListener('setanim', event => this.#setAnim(event.detail));
-		Tf2LoadoutController.addEventListener('setapplytoall', event => this.#applyToAll = (event as CustomEvent<boolean>).detail);
-		Tf2LoadoutController.addEventListener('usebots', event => this.#useBots = (event as CustomEvent<UsePlayerModels>).detail);
-		Tf2LoadoutController.addEventListener('importpresets', event => { this.#importPresets(event.detail) });
-		Tf2LoadoutController.addEventListener('changeanimframe', event => { this.#changeAnimFrame(event.detail) });
+		Tf2LoadoutController.addEventListener('setapplytoall', event => this.#applyToAll = (event).detail);
+		Tf2LoadoutController.addEventListener('usebots', event => this.#useBots = (event).detail);
+		Tf2LoadoutController.addEventListener('importpresets', event => { void this.#importPresets(event.detail) });
+		Tf2LoadoutController.addEventListener('changeanimframe', event => { void this.#changeAnimFrame(event.detail) });
 
-		OptionsManagerEvents.addEventListener('app.loadout.presets', (event: Event) => this.#loadPresets((event as CustomEvent).detail.value));
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+		OptionsManagerEvents.addEventListener('app.loadout.presets', (event: Event) => this.#loadPresets((event as CustomEvent).detail.value as string));
 		this.#initDispositions();
 	}
 
@@ -89,12 +90,12 @@ export class Tf2CharacterManager {
 		slot.character = character;
 		// set the character visible
 		character.setVisible(true);
-		character.setTeam(this.#team);
+		void character.setTeam(this.#team);
 
 		const characterTemplate = Tf2CharactersList.get(characterClass);
 		if (characterTemplate) {
 			const modelName = characterTemplate.name;
-			character.loadModel(scene, characterTemplate.path, modelName);
+			void character.loadModel(scene, characterTemplate.path, modelName);
 
 			const model = await character.getModel();
 			if (model) {
@@ -137,7 +138,7 @@ export class Tf2CharacterManager {
 		//EffectManager.setCurrentCharacter(character);
 		Tf2LoadoutController.dispatchEvent('characterchanged', { detail: character });
 
-		(async (): Promise<void> => {
+		void (async (): Promise<void> => {
 			const model = await character.getModel();
 			if (model) {
 				const selectedEntity = getSceneExplorer().getSelectedEntity();
@@ -205,7 +206,7 @@ export class Tf2CharacterManager {
 		} else {
 			const character = this.getCurrentCharacter();
 			if (character) {
-				character.setTeam(team);
+				void character.setTeam(team);
 			}
 		}
 	}
@@ -293,11 +294,11 @@ export class Tf2CharacterManager {
 			const disposition = dispositions[i];
 
 			if (disposition) {
-				slot.setPosition(disposition.position);
-				slot.setOrientation(disposition.orientation);
+				void slot.setPosition(disposition.position);
+				void slot.setOrientation(disposition.orientation);
 
 				if (slot.character) {
-					slot.character.getModel().then((model) => {
+					void slot.character.getModel().then((model) => {
 						model?.setPosition(disposition.position);
 						model?.setOrientation(disposition.orientation);
 					});
@@ -364,8 +365,8 @@ export class Tf2CharacterManager {
 		return null;
 	}
 
-	static #loadPresets(presets: any): void {
-		const j = JSON.parse(presets);
+	static #loadPresets(presets: string): void {
+		const j = JSON.parse(presets) as JSONObject;
 
 		this.#presets.clear();
 		//#presets = new Map<string, Presets>();
@@ -373,7 +374,7 @@ export class Tf2CharacterManager {
 		for (const name in j) {
 			//const preset = presets[name];
 			const p = new Tf2Presets();
-			p.fromJSON(j[name]);
+			p.fromJSON(j[name] as JSONObject);
 			this.#presets.set(name, p);
 		}
 		Tf2LoadoutController.dispatchEvent('presetsupdated');
@@ -397,7 +398,7 @@ export class Tf2CharacterManager {
 			return;
 		}
 
-		currentCharacter.loadPreset(preset);
+		void currentCharacter.loadPreset(preset);
 	}
 
 
@@ -622,7 +623,7 @@ export class Tf2CharacterManager {
 	static #pickedModel(pickEvent: CustomEvent<GraphicPickEvent>): void {
 		const model = pickEvent.detail.entity;
 		if (model) {
-			this.#selectCharacterPerDynamicProp(model);
+			void this.#selectCharacterPerDynamicProp(model);
 		}
 	}
 

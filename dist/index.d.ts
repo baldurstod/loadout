@@ -78,7 +78,7 @@ export declare class Dota2AssetModifier {
     get modifier(): string | undefined;
     get persona(): string | undefined;
     get skin(): string | undefined;
-    get style(): string | 0;
+    get style(): string;
     get loadoutDefaultOffset(): string | undefined;
     get level(): string | undefined;
     get value(): string | undefined;
@@ -100,6 +100,7 @@ export declare type Dota2AssetModifierType = 'activity' | 'additional_wearable' 
 
 export declare class Dota2Hero {
     #private;
+    readonly template: Dota2HeroTemplate;
     bundleItem: Dota2Item | null;
     constructor(heroId: string, scene: Scene);
     getModel(): Promise<Source2ModelInstance | null>;
@@ -128,7 +129,7 @@ export declare class Dota2Hero {
     exportLoadout(): JSONObject | undefined;
     importLoadout(characterJSON: JSONObject): Promise<void>;
     getUnits(): Map<string, Source2ModelInstance>;
-    getSpawnedUnits(): Array<string>;
+    getSpawnedUnits(): string[];
 }
 
 export declare type Dota2HeroSlot = {
@@ -146,7 +147,7 @@ export declare class Dota2HeroTemplate {
     get id(): string;
     get heroOrderId(): number;
     get itemSlots(): Map<string, Dota2HeroSlot> | undefined;
-    getSpawnedUnits(): Array<string>;
+    getSpawnedUnits(): string[];
     isHero(): boolean;
     getModelCount(): number;
     getModelPath(modelID: number): string;
@@ -168,16 +169,16 @@ export declare class Dota2Item {
     getModel(): Promise<Source2ModelInstance | null>;
     playSequence(sequenceName: string): Promise<void>;
     getExtraEntities(): Set<Entity>;
-    remove(): Promise<void>;
+    remove(): void;
     setVisible(visible: boolean | undefined): Promise<void>;
     isVisible(): boolean;
     get character(): Dota2Hero;
     get name(): string;
     get id(): string;
-    get imageInventory(): JSONValue;
+    get imageInventory(): string;
     get slot(): string;
     get modelName(): string;
-    get assetModifiers(): JSONValue;
+    get assetModifiers(): JSONObject[];
     get skin(): number;
     set style(style: number);
     get style(): number;
@@ -193,6 +194,13 @@ export declare class Dota2Item {
     setArcanaLevel(arcanaLevel: number | undefined): void;
 }
 
+export declare type Dota2ItemDefinition = {
+    id: number;
+    baseItem?: string;
+    name?: string;
+    [key: string]: JSONValue;
+};
+
 export declare class Dota2ItemManager {
     #private;
     static getItems(characterId: string): Promise<Set<string>>;
@@ -201,18 +209,18 @@ export declare class Dota2ItemManager {
 
 export declare class Dota2ItemTemplate {
     #private;
-    constructor(definition: JSONObject);
+    constructor(definition: Dota2ItemDefinition);
     get name(): string;
-    get imageInventory(): JSONValue;
+    get imageInventory(): string;
     get slot(): string;
     get id(): string;
     getModelName(styleId: number, model?: number): string;
-    get repository(): JSONValue;
+    get repository(): string;
     get isBaseItem(): boolean;
-    get bundle(): JSONValue;
-    get assetModifiers(): JSONValue;
-    get rarity(): JSONValue;
-    get skin(): JSONValue;
+    get bundle(): string | undefined;
+    get assetModifiers(): JSONObject[];
+    get rarity(): string | undefined;
+    get skin(): string | undefined;
     getSkin(styleId: number): number;
     hasStyles(): boolean;
     getStyle(styleId: number): JSONObject;
@@ -668,7 +676,7 @@ export declare class Tf2Item {
     critBoost(boost?: boolean): void;
     isCritBoosted(): boolean;
     loadModel(npc: string): Promise<void>;
-    attachSystems(npc: string): Promise<void>;
+    attachSystems(): Promise<void>;
     getModel(): Promise<Source1ModelInstance | null>;
     getModelBlu(): Promise<Source1ModelInstance | null>;
     getModelExtraWearable(): Promise<Source1ModelInstance | null>;
@@ -775,7 +783,7 @@ export declare class Tf2ItemTemplate {
     get customTauntOutroScenePerClass(): Record<string, string> | undefined;
     get customTauntPropScenePerClass(): Record<string, string> | undefined;
     get customTauntPropOutroScenePerClass(): Record<string, string> | undefined;
-    getImportSessionClasses(): Record<string, any> | undefined;
+    getImportSessionClasses(): Record<string, JSONObject> | undefined;
     get tauntAttackName(): string | null;
     get tauntSuccessSoundLoop(): string;
     get tauntSuccessSoundLoopOffset(): number;

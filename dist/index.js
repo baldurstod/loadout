@@ -43,7 +43,7 @@ class Dota2AssetModifier {
         return this.#definition.skin;
     }
     get style() {
-        return this.#definition.style ?? 0;
+        return this.#definition.style ?? "0";
     }
     get loadoutDefaultOffset() {
         return this.#definition.loadout_default_offset;
@@ -107,7 +107,7 @@ class Dota2Item {
         if (this.#model) {
             this.#model.setVisible(this.#visible);
             this.#model.playSequence('ACT_DOTA_IDLE');
-            this.#model.skin = this.skin;
+            await this.#model.setSkinId(this.skin);
         }
         return this.#model;
     }
@@ -124,7 +124,7 @@ class Dota2Item {
     getExtraEntities() {
         return this.#extraEntities;
     }
-    async remove() {
+    remove() {
         this.#model?.remove();
         this.#clearExtraEntities();
     }
@@ -177,7 +177,7 @@ class Dota2Item {
     setStyle(styleId) {
         this.#style = styleId;
         //TODO: put that in the caller
-        this.#hero.processModifiers();
+        void this.#hero.processModifiers();
     }
     hasStyles() {
         return this.#template.hasStyles();
@@ -228,7 +228,7 @@ class Dota2Item {
         await this.#setItemModel(replacements.get(originalModelName) ?? originalModelName);
         const model = await this.getModel();
         if (model) {
-            model.skin = this.skin;
+            void model.setSkinId(this.skin);
             model.setAttribute('desaturate', OptionsManager.getItem('app.items.desaturate'));
             model.setBodyGroup('arcana', this.#arcanaLevel ?? 0);
         }
@@ -243,7 +243,7 @@ class Dota2Item {
                         break;
                     }
                     const systemName = replacements.get(modifier.modifier) ?? modifier.modifier;
-                    let system = await Source2ParticleManager.getSystem('dota2', systemName /*, snapshotModifiers TODO */);
+                    const system = await Source2ParticleManager.getSystem('dota2', systemName /*, snapshotModifiers TODO */);
                     if (!system) {
                         break;
                     }
@@ -265,7 +265,7 @@ class Dota2Item {
                     const model = await Source2ModelManager.createInstance('dota2', modelName, true);
                     if (model) {
                         model.setVisible(this.#visible);
-                        model.skin = Number(modifier.skin ?? 0);
+                        void model.setSkinId(Number(modifier.skin ?? 0));
                         this.#extraEntities.add(model);
                     }
                     break;
@@ -311,9 +311,9 @@ class Dota2Item {
                     const clientsideModel = await Source2ModelManager.createInstance('dota2', clientsideModelName, true);
                     if (clientsideModel) {
                         clientsideModel.setVisible(this.#visible);
-                        clientsideModel.skin = Number(modifier.skin ?? this.skin ?? 0);
+                        void clientsideModel.setSkinId(Number(modifier.skin ?? this.skin ?? 0));
                         this.#extraEntities.add(clientsideModel);
-                        clientsideModel.position = position;
+                        clientsideModel.setPosition(position);
                         if (extraModel) {
                             const model = await Source2ModelManager.createInstance('dota2', extraModel, true);
                             clientsideModel.addChild(model);
@@ -341,7 +341,7 @@ class Dota2Item {
         }
     }
     reparentChilds() {
-        for (let child of this.#childEntities) {
+        for (const child of this.#childEntities) {
             this.#model?.removeChild(child);
             this.#model?.addChild(child);
         }
@@ -401,7 +401,7 @@ class Dota2ItemTemplate {
         return this.#definition.repository;
     }
     get isBaseItem() {
-        return this.#definition.baseItem == 1;
+        return this.#definition.baseItem == '1';
     }
     get bundle() {
         return this.#definition.bundle;
@@ -441,7 +441,9 @@ class Dota2ItemTemplates {
     static #templates = new Map();
     static #templatesByName = new Map();
     static addTemplate(templateJSON) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string
         this.#templates.set(String(templateJSON.id), new Dota2ItemTemplate(templateJSON));
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string
         this.#templatesByName.set(templateJSON.name, String(templateJSON.id));
     }
     static getTemplate(id) {
@@ -593,7 +595,7 @@ const DEFAULT_ACTIVITY = 'ACT_DOTA_IDLE';
 class Dota2Hero {
     #heroId;
     #modelId = 0;
-    #template;
+    template;
     #items = new Map();
     #itemsPerSlot = new Map();
     bundleItem = null;
@@ -616,7 +618,7 @@ class Dota2Hero {
     constructor(heroId, scene) {
         this.#group = new Group({ parent: scene, quaternion: [0, 0, -1, 1] }); // Face -Y
         this.#heroId = heroId;
-        this.#template = Dota2HeroTemplates.getTemplate(heroId);
+        this.template = Dota2HeroTemplates.getTemplate(heroId);
         this.#group.name = this.name;
         OptionsManagerEvents.addEventListener('app.units.display', event => { this.#positionUnits(event); });
     }
@@ -666,26 +668,26 @@ class Dota2Hero {
         this.#group.setVisible(visible);
     }
     get name() {
-        return this.#template.name;
+        return this.template.name;
     }
     get id() {
-        return this.#template.id;
+        return this.template.id;
     }
     //todo: NameAliases
     get heroOrderId() {
-        return this.#template.heroOrderId;
+        return this.template.heroOrderId;
     }
     get itemSlots() {
-        return this.#template.itemSlots;
+        return this.template.itemSlots;
     }
     isHero() {
-        return this.#template.isHero();
+        return this.template.isHero();
     }
     getModelCount() {
-        return this.#template.getModelCount();
+        return this.template.getModelCount();
     }
     getModelPath() {
-        return this.#alternateModelPath ?? this.#template.getModelPath(this.#modelId);
+        return this.#alternateModelPath ?? this.template.getModelPath(this.#modelId);
     }
     async setModelId(modelId) {
         if (modelId >= 0 && modelId <= this.getModelCount()) {
@@ -739,7 +741,7 @@ class Dota2Hero {
             return;
         }
         Dota2LoadoutController.dispatchEvent('heroitemremoved', { detail: item });
-        await item.remove();
+        item.remove();
         this.#items.delete(itemId);
         this.#itemsPerSlot.delete(item.slot);
         await this.processModifiers();
@@ -841,7 +843,7 @@ class Dota2Hero {
                     const model = await Source2ModelManager.createInstance('dota2', modelPath, true);
                     if (model) {
                         model.setVisible(this.#visible);
-                        model.skin = Number(modifier.skin ?? 0);
+                        await model.setSkinId(Number(modifier.skin ?? 0));
                         const loadoutDefaultOffset = modifier.loadoutDefaultOffset;
                         if (loadoutDefaultOffset) {
                             model.setPosition(stringToVec3(loadoutDefaultOffset));
@@ -954,7 +956,7 @@ class Dota2Hero {
         if (model) {
             this.#group.addChild(model);
             model.setVisible(this.#visible);
-            model.skin = Number(modifier.skin ?? modifier.item?.skin ?? 0);
+            await model.setSkinId(Number(modifier.skin ?? modifier.item?.skin ?? 0));
             const loadoutDefaultOffset = modifier.loadoutDefaultOffset;
             if (loadoutDefaultOffset) {
                 model.setPosition(stringToVec3(loadoutDefaultOffset));
@@ -1000,7 +1002,7 @@ class Dota2Hero {
         if (!model) {
             return;
         }
-        model.skin = skin;
+        await model.setSkinId(skin);
         for (const [, item] of this.#items) {
             item.setCharacterSkin(skin);
         }
@@ -1079,6 +1081,7 @@ class Dota2Hero {
         const itemsJSON = characterJSON.items;
         if (itemsJSON) {
             for (const itemJSON of itemsJSON) {
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string
                 const itemId = String(itemJSON.id);
                 const item = await this.addItem(itemId);
                 console.info(item);
@@ -1090,7 +1093,7 @@ class Dota2Hero {
         return this.#units;
     }
     getSpawnedUnits() {
-        return this.#template.getSpawnedUnits();
+        return this.template.getSpawnedUnits();
     }
 }
 function getUnitPlacement(i) {
@@ -1109,6 +1112,7 @@ class Dota2ItemManager {
         if (items) {
             return items;
         }
+        // eslint-disable-next-line @typescript-eslint/no-misused-promises
         items = new Promise(async (resolve) => {
             const response = await fetch(new URL(`${DOTA2_GENERATED_ITEMS}${characterId}.json`, DOTA2_REPOSITORY));
             if (!response) {
@@ -1121,6 +1125,7 @@ class Dota2ItemManager {
             const characterItems = new Set();
             for (const item of itemsJSON) {
                 Dota2ItemTemplates.addTemplate(item);
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string
                 characterItems.add(String(item.id));
             }
             Dota2LoadoutController.dispatchEvent('itemsloaded', { detail: characterId });
@@ -1129,7 +1134,7 @@ class Dota2ItemManager {
         this.#itemsPerCharacter.set(characterId, items);
         return items;
     }
-    static async #loadNeutralCreeps(characterId) {
+    static #loadNeutralCreeps(characterId) {
         const items = new Set();
         for (const [key, unit] of Dota2Units.getUnits()) {
             if (unit.IsNeutralUnitType == '1' && unit.ConsideredHero != '1') {
@@ -1356,7 +1361,7 @@ async function addTF2Model(parent, path, repository, name) {
     const itemStartSeq = model.sourceModel.mdl.getSequenceById(0);
     if (itemStartSeq) {
         model.playSequence(itemStartSeq.name);
-        model.setAnimation(0, itemStartSeq.name, 1);
+        void model.setAnimation(0, itemStartSeq.name, 1);
     }
     model.frame = 0.;
     return model;
@@ -2008,8 +2013,10 @@ function colorToVec4(color, tint = vec4.create()) {
     return tint;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function randomProperty(obj) {
     const keys = Object.keys(obj);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return obj[keys[keys.length * Math.random() << 0]];
 }
 
@@ -2900,7 +2907,7 @@ class Tf2ItemTemplate {
     async #initWorkshopItemMetadatas() {
         if (!this.#initWorkshopPromise) {
             this.#initWorkshopPromise = new Promise((resolve) => {
-                (async () => {
+                void (async () => {
                     const itemId = this.#definition.id;
                     const itemStyle = this.#definition.style;
                     const url = WORKSHOP_UGC_URL + this.#definition.creator + '/' + itemId + '/' + itemStyle + '/' + itemId + '.json';
@@ -3023,31 +3030,32 @@ class Tf2ItemManager {
         Tf2LoadoutController.addEventListener('itempinned', event => this.#pinItem(event.detail.item, event.detail.pinned));
         Tf2LoadoutController.addEventListener('itemadded', () => Tf2LoadoutController.dispatchEvent('filtersupdated'));
         Tf2LoadoutController.addEventListener('itemremoved', () => Tf2LoadoutController.dispatchEvent('filtersupdated'));
-        Tf2LoadoutController.addEventListener('inititems', () => this.initItems());
+        Tf2LoadoutController.addEventListener('inititems', () => { void this.initItems(); });
         WeaponManager.addEventListener(WeaponManagerEvents.AddWarpaint, event => {
             const detail = event.detail;
-            this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
+            void this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
         });
         // TODO: remove OptionsManagerEvents
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned(event.detail.value));
-        OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', event => {
+        OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', () => {
             //this.#updateSfmFilter();
             Tf2LoadoutController.dispatchEvent('filtersupdated');
         });
-        OptionsManagerEvents.addEventListener('app.items.filter.text', event => {
+        OptionsManagerEvents.addEventListener('app.items.filter.text', () => {
             //this.#updateSfmFilter();
         });
     }
     static #setItemFilter(filter) {
         this.#filters.setAttribute(filter.attribute, filter.value);
         if (filter.attribute == ItemFilterAttribute.Workshop) {
-            this.initWorkshopItems();
+            void this.initWorkshopItems();
         }
         if (filter.attribute == ItemFilterAttribute.SfmWorkshop) {
-            this.#initSfmWorkshopItems();
+            void this.#initSfmWorkshopItems();
         }
         if (filter.attribute == ItemFilterAttribute.TournamentMedals) {
-            this.initTournamentMedals();
+            void this.initTournamentMedals();
         }
         this.#updateSortField();
         Tf2LoadoutController.dispatchEvent('filtersupdated');
@@ -3143,8 +3151,8 @@ class Tf2ItemManager {
         if (!this.#loadItemsPromise) {
             this.#loadItemsPromise = new Promise((resolve) => {
                 const url = `${TF2_REPOSITORY}generated/items/items_${this.#lang}.json?t=${new Date().getTime()}`;
-                fetch(new Request(url)).then((response) => {
-                    response.json().then((json) => {
+                void fetch(new Request(url)).then((response) => {
+                    void response.json().then((json) => {
                         if (json) {
                             this.#initItems2(json.items);
                             this.#initEffects(json.systems);
@@ -3388,6 +3396,7 @@ class Tf2ItemManager {
         };
     }
     static #sortRandom() {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
         const self = this;
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
@@ -3446,7 +3455,7 @@ class Tf2ItemManager {
         }
     }
     static async #getWeaponByModel(path) {
-        for (const [i, style, template] of this.#itemTemplates) {
+        for (const [i, , template] of this.#itemTemplates) {
             if (template.isWarPaintable() && await template.getModel('') == path) {
                 return i;
             }
@@ -3456,7 +3465,7 @@ class Tf2ItemManager {
     static async initWorkshopItems() {
         if (!this.#initWorkshopPromise) {
             this.#initWorkshopPromise = new Promise((resolve) => {
-                (async () => {
+                void (async () => {
                     const { response } = await fetchApi(this.workshopUrl, 'get-items', 1);
                     //const json = await result.response.result;
                     if (response.success) {
@@ -3478,6 +3487,7 @@ class Tf2ItemManager {
             return;
         }
         for (const item of itemList) {
+            // eslint-disable-next-line @typescript-eslint/no-base-to-string
             item.id = String(item.publishedfileid);
             //item.image_inventory = item.preview_url;
             if (item.preview_url?.startsWith('/')) {
@@ -3523,7 +3533,7 @@ class Tf2ItemManager {
         }
         if (!this.#initSfmWorkshopPromise) {
             this.#initSfmWorkshopPromise = new Promise((resolve) => {
-                (async () => {
+                void (async () => {
                     const response = await fetch('__sfmEndpoint__/api', {
                         method: 'POST',
                         headers: {
@@ -3563,6 +3573,7 @@ class Tf2ItemManager {
             return;
         }
         for (const item of itemList) {
+            // eslint-disable-next-line @typescript-eslint/no-base-to-string
             item.id = String(item.publishedfileid);
             if (item.preview_url?.startsWith('/')) {
                 item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
@@ -3583,7 +3594,7 @@ class Tf2ItemManager {
     static async initTournamentMedals() {
         if (!this.#initMedalsPromise) {
             this.#initMedalsPromise = new Promise((resolve) => {
-                (async () => {
+                void (async () => {
                     const response = await fetch(`${TF2_REPOSITORY}generated/items/medals_${this.#lang}.json`);
                     const json = await response.json();
                     if (json) {
@@ -3632,6 +3643,7 @@ class Tf2Item {
     #textureSize;
     changeTextureSize;
     #customTexture = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     #readyPromiseResolve;
     #ready = new Promise((resolve) => {
         this.#readyPromiseResolve = resolve;
@@ -3667,7 +3679,7 @@ class Tf2Item {
                 //modelLayer.addEntity(this.#stattrakModule);
                 if (await this.#stattrakModule) {
                     //this.#model?.addChild(await this.#stattrakModule);
-                    this.#refreshSkin();
+                    void this.#refreshSkin();
                 }
             }
         }
@@ -3678,7 +3690,7 @@ class Tf2Item {
             module.materialsParams['StatTrakNumber'] = count;
             const stattrackBone = this.#model?.getBoneByName('c_weapon_stattrack');
             if (stattrackBone) {
-                stattrackBone.scale = [stattrakScale, stattrakScale, stattrakScale];
+                stattrackBone.setScale([stattrakScale, stattrakScale, stattrakScale]);
             }
         }
     }
@@ -3716,13 +3728,13 @@ class Tf2Item {
                     materialName = MATERIAL_ICE_RAGDOLL;
                     break;
             }
-            this.#setMaterialOverride(materialName);
+            void this.#setMaterialOverride(materialName);
         }
         else {
-            this.#setMaterialOverride(null);
+            void this.#setMaterialOverride(null);
             const materialOverride = this.#itemTemplate.getMaterialOverride();
             if (materialOverride) {
-                this.#setMaterialOverride(materialOverride);
+                void this.#setMaterialOverride(materialOverride);
             }
             else {
                 await this.#model?.setSkinId(skin);
@@ -3836,7 +3848,7 @@ class Tf2Item {
                 this.#festivizerModel = await addTF2Model(this.#model, festivizerPath, this.getRepository(), this.#itemTemplate.name + ' Festivizer');
                 if (this.#festivizerModel) {
                     //this.#model?.addChild(this.#festivizerModel);
-                    this.#refreshSkin();
+                    void this.#refreshSkin();
                 }
             }
         }
@@ -3864,7 +3876,7 @@ class Tf2Item {
         else {
             this.#critBoost = !this.#critBoost;
         }
-        this.#refreshSkin();
+        void this.#refreshSkin();
     }
     isCritBoosted() {
         return this.#critBoost;
@@ -3917,20 +3929,20 @@ class Tf2Item {
             this.#readyPromiseResolve(false);
         }
     }
-    async attachSystems(npc) {
+    async attachSystems() {
         if (!this.#model) {
             return;
         }
-        let s = Tf2ItemManager.getEffectTemplate(Tf2EffectType.Cosmetic, Number(this.#itemTemplate.setAttachedParticleStatic));
+        const s = Tf2ItemManager.getEffectTemplate(Tf2EffectType.Cosmetic, Number(this.#itemTemplate.setAttachedParticleStatic));
         if (s) {
-            let sys = await Source1ParticleControler.createSystem('tf2', s.getSystem());
+            const sys = await Source1ParticleControler.createSystem('tf2', s.getSystem());
             sys.start();
             this.#model.attachSystem(sys, s.getAttachment());
         }
-        let attachedParticlesystems = this.#itemTemplate.attachedParticlesystems;
+        const attachedParticlesystems = this.#itemTemplate.attachedParticlesystems;
         if (attachedParticlesystems) {
-            for (let attachedSystem of attachedParticlesystems) {
-                let sys = await Source1ParticleControler.createSystem('tf2', attachedSystem.system);
+            for (const attachedSystem of attachedParticlesystems) {
+                const sys = await Source1ParticleControler.createSystem('tf2', attachedSystem.system);
                 sys.start();
                 this.#model.attachSystem(sys, attachedSystem.attachment);
             }
@@ -3985,7 +3997,7 @@ class Tf2Item {
                 }
             }
             else {
-                this.#refreshPaint();
+                void this.#refreshPaint();
             }
         }
     }
@@ -4007,7 +4019,7 @@ class Tf2Item {
         }
     }
     updatePaintColor() {
-        this.#refreshPaint();
+        void this.#refreshPaint();
     }
     async #setMaterialOverride(materialOverride) {
         let material = null;
@@ -4029,7 +4041,7 @@ class Tf2Item {
         if (this.#model) {
             if (sheen == null) ;
             else {
-                this.#refreshSheen();
+                void this.#refreshSheen();
             }
         }
     }
@@ -4107,8 +4119,8 @@ class Tf2Item {
         const particleSuffix = this.getTemplate().particleSuffix;
         if (particleSuffix && weaponEffect) {
             //item.weaponEffects = item.weaponEffects || {};
-            (async () => {
-                let systemName = COMMUNITY_SPARKLE_EFFECT === weaponEffectId ? weaponEffect[0] : `weapon_unusual_${weaponEffect[0]}_${particleSuffix}`;
+            void (async () => {
+                const systemName = COMMUNITY_SPARKLE_EFFECT === weaponEffectId ? weaponEffect[0] : `weapon_unusual_${weaponEffect[0]}_${particleSuffix}`;
                 const particleSystem1 = await Source1ParticleControler.createSystem('tf2', systemName);
                 //particleSystem1.visible = true;
                 const model = this.#model;
@@ -4236,7 +4248,7 @@ class FlyingBird {
         this.flAccelZ = flAccelZ;
         this.flSpeed = flSpeed;
         this.flGlideTime = flGlideTime;
-        this.#init();
+        void this.#init();
     }
     async #init() {
         const dove = await addTF2Model(this.parent, TF2_DOVE_MODEL);
@@ -4246,6 +4258,7 @@ class FlyingBird {
         dove.setPosition(this.launchSpot);
         this.parent?.parent?.addChild(dove);
         const tickEvent = (event) => {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
             const delta = event.detail.delta;
             this.flyZ += this.flAccelZ * delta;
             this.flyAngle += this.flyAngleRate * delta;
@@ -4254,7 +4267,7 @@ class FlyingBird {
             forward[1] = Math.sin(this.flyAngle);
             forward[2] = this.flyZ;
             vec3.normalize(forward, forward);
-            dove.setQuaternion(quat.rotationTo(quat.create(), [1, 0, 0], forward));
+            dove.setOrientation(quat.rotationTo(quat.create(), [1, 0, 0], forward));
             vec3.scale(forward, forward, delta * this.flSpeed);
             //console.log(forward);
             dove.setPosition(vec3.add(forward, forward, dove._position));
@@ -4554,6 +4567,7 @@ class Tf2Character {
     #killstreakEffects = [null, null];
     #decapitationEffects = [null, null];
     #team = 'red';
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     #readyPromiseResolve;
     #ready = new Promise((resolve) => {
         this.#readyPromiseResolve = resolve;
@@ -4646,7 +4660,7 @@ class Tf2Character {
                         await extraModel.setMaterialOverride(material);
                     }
                     else {
-                        extraModel.setSkinId(getTf2TeamId(this.#team));
+                        void extraModel.setSkinId(getTf2TeamId(this.#team));
                     }
                 }
                 return;
@@ -4678,7 +4692,7 @@ class Tf2Character {
     async toggleItem(template) {
         const existingItem = this.items.get(template.id);
         if (existingItem) {
-            this.#removeItem(existingItem);
+            void this.#removeItem(existingItem);
             return [existingItem, false];
         }
         else {
@@ -4708,26 +4722,26 @@ class Tf2Character {
                 const choreo = await ChoreographiesManager.playChoreography('tf2', choreoName, [this.#model]);
                 if (choreo) {
                     choreo.addEventListener(ChoreographyEventType.Stop, () => {
-                        item.remove();
+                        void item.remove();
                         this.autoSelectAnim();
                     });
                 }
                 else {
-                    item.remove();
+                    void item.remove();
                 }
                 const choreoName2 = item.getCustomTauntPropOutroScenePerClass(npc);
                 const itemModel = await item.getModel();
                 if (choreoName2 && itemModel) {
                     await ChoreographiesManager.init('tf2', './scenes/scenes.image');
-                    ChoreographiesManager.playChoreography('tf2', choreoName2, [itemModel]);
+                    void ChoreographiesManager.playChoreography('tf2', choreoName2, [itemModel]);
                 }
             }
             else {
-                item.remove();
+                void item.remove();
             }
         }
         else {
-            item.remove();
+            void item.remove();
         }
         Tf2LoadoutController.dispatchEvent('itemremoved', { detail: item });
         this.#loadoutChanged();
@@ -4742,10 +4756,10 @@ class Tf2Character {
         (await this.getModel())?.addChild(await item.getModelBlu());
         (await this.getModel())?.addChild(await item.getModelExtraWearable());
         await item.setTeam(this.#team);
-        await item.attachSystems(npc);
+        await item.attachSystems();
         if (item.isTaunt()) {
             if (this.#taunt) {
-                this.#taunt.remove();
+                void this.#taunt.remove();
                 this.items.delete(this.#taunt.id);
                 if (this.#model) {
                     this.#model.useNewAnimSystem = false;
@@ -4776,13 +4790,13 @@ class Tf2Character {
                 if (!propChoreo) {
                     this.#model.setProperty('weapon', new Property('model', await item.getModel()));
                 }
-                ChoreographiesManager.playChoreography('tf2', characterChoreo, [this.#model]);
+                void ChoreographiesManager.playChoreography('tf2', characterChoreo, [this.#model]);
             }
             const itemModel = await item.getModel();
             if (propChoreo && itemModel) {
                 void itemModel.skeleton?.setParentSkeleton(null);
                 await ChoreographiesManager.init('tf2', './scenes/scenes.image');
-                ChoreographiesManager.playChoreography('tf2', propChoreo, [itemModel]);
+                void ChoreographiesManager.playChoreography('tf2', propChoreo, [itemModel]);
             }
         }
         this.#doTauntAttack(item.getTauntAttackName());
@@ -4818,7 +4832,7 @@ class Tf2Character {
     #loadoutChanged() {
         this.autoSelectAnim();
         this.#processSoul();
-        this.#checkBodyGroups();
+        void this.#checkBodyGroups();
         //Controller.dispatchEvent(new CustomEvent('loadout-changed', { detail: { character: this } }));
     }
     async #checkBodyGroups() {
@@ -4868,7 +4882,7 @@ class Tf2Character {
     setUserAnim(userAnim) {
         this.#userAnim = userAnim;
         if (userAnim) {
-            this.#playAnim(userAnim);
+            void this.#playAnim(userAnim);
         }
         else {
             this.autoSelectAnim();
@@ -4885,7 +4899,7 @@ class Tf2Character {
         }
         const pose = this.#voicePose ?? 'stand';
         if (Tf2Character.autoSelectAnim) {
-            this.#playAnim(pose + '_secondary');
+            void this.#playAnim(pose + '_secondary');
         }
         for (const [, item] of this.items) {
             const animSlot = item.getTemplate().animSlot;
@@ -4893,13 +4907,13 @@ class Tf2Character {
             if (itemSlot != 'action' && animSlot && animSlot.toLowerCase() != 'building') {
                 if (animSlot[0] == '#') ;
                 else if (animSlot[0] == '!') {
-                    this.#playAnim(animSlot.substring(1));
+                    void this.#playAnim(animSlot.substring(1));
                 }
                 else if (animSlot.toLowerCase() == 'primary2') {
-                    this.#playAnim(pose + '_primary');
+                    void this.#playAnim(pose + '_primary');
                 }
                 else if (animSlot.toLowerCase() != 'force_not_used') {
-                    this.#playAnim(pose + '_' + animSlot);
+                    void this.#playAnim(pose + '_' + animSlot);
                 }
             }
             else {
@@ -4928,7 +4942,7 @@ class Tf2Character {
                     }
                 }*/
                 if (slot) {
-                    this.#playAnim(pose + '_' + slot);
+                    void this.#playAnim(pose + '_' + slot);
                 }
             }
         }
@@ -4940,7 +4954,7 @@ class Tf2Character {
                 this.#zombieSkin = true;
             }
         }
-        this.#refreshSkin();
+        void this.#refreshSkin();
     }
     #doTauntAttack(tauntAttackName) {
         const spawnClientsideFlyingBird = async (pos) => {
@@ -4955,15 +4969,15 @@ class Tf2Character {
         switch (tauntAttackName) {
             case 'TAUNTATK_ALLCLASS_GUITAR_RIFF':
                 //setEffect(this, 'bl_killtaunt', 'bl_killtaunt', 'no_attachment');
-                this.#addEffect('bl_killtaunt', 'bl_killtaunt');
-                Source1SoundManager.playSound('tf2', 'Taunt.GuitarRiff');
+                void this.#addEffect('bl_killtaunt', 'bl_killtaunt');
+                void Source1SoundManager.playSound('tf2', 'Taunt.GuitarRiff');
                 break;
             case 'TAUNTATK_MEDIC_HEROIC_TAUNT':
                 //setEffect(this, 'god_rays', 'god_rays', 'no_attachment');
-                this.#addEffect('god_rays', 'god_rays');
-                Source1SoundManager.playSound('tf2', 'Taunt.MedicHeroic');
+                void this.#addEffect('god_rays', 'god_rays');
+                void Source1SoundManager.playSound('tf2', 'Taunt.MedicHeroic');
                 setTimeout(() => {
-                    (async () => {
+                    void (async () => {
                         await this.#ready;
                         if (!this.#model) {
                             return;
@@ -4972,7 +4986,7 @@ class Tf2Character {
                         for (let i = 0; i < MEDIC_RELEASE_DOVE_COUNT; ++i) {
                             const pos = vec3.clone(launchSpot);
                             pos[2] = pos[2] + Math.random() * 30 - 10 + 50;
-                            spawnClientsideFlyingBird(pos);
+                            void spawnClientsideFlyingBird(pos);
                         }
                     })();
                 }, 3000);
@@ -4990,6 +5004,7 @@ class Tf2Character {
         effect.system.start();
         return effect;
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async #attachSystem(system, attachmentName, attachmentType, offset) {
         await this.#ready;
         this.#model?.attachSystem(system, attachmentName, 0, offset);
@@ -5016,7 +5031,7 @@ class Tf2Character {
         const effect = new Tf2Effect(template);
         this.effects.add(effect);
         await this.#createEffect(effect);
-        this.#setEffectsTeam();
+        void this.#setEffectsTeam();
         return effect;
     }
     async #createEffect(effect, systemName, eyeAttachment) {
@@ -5103,7 +5118,7 @@ class Tf2Character {
             }
             array[i] = null;
             // No left eye for demoman
-            if (i != demoEye && (this.characterClass == Tf2Class.Demoman || this.characterClass == Tf2Class.DemomanBot)) {
+            if ((i != demoEye) && (this.characterClass == Tf2Class.Demoman || this.characterClass == Tf2Class.DemomanBot)) {
                 continue;
             }
             if (template) {
@@ -5121,7 +5136,7 @@ class Tf2Character {
             }
         }
         // Check team color
-        this.#setEffectsTeam();
+        void this.#setEffectsTeam();
         return array;
     }
     async #updateKillsteakEffectsTeam() {
@@ -5158,7 +5173,7 @@ class Tf2Character {
         const effect = new Tf2Effect(template);
         this.#tauntEffect = effect;
         await this.#createEffect(effect);
-        this.#setEffectsTeam();
+        void this.#setEffectsTeam();
         return effect;
     }
     getTauntEffect() {
@@ -5244,7 +5259,7 @@ class Tf2Character {
             itemPromises.push(this.#loadPresetItem(presetItem));
         }
         await Promise.all(itemPromises);
-        this.setDecapitationLevel(preset.decapitationLevel);
+        void this.setDecapitationLevel(preset.decapitationLevel);
         for (const presetEffect of preset.effects) {
             const template = Tf2ItemManager.getEffectTemplate(presetEffect.getType(), presetEffect.id);
             if (!template) {
@@ -5252,13 +5267,13 @@ class Tf2Character {
             }
             switch (presetEffect.type) {
                 case Tf2PresetEffectType.Unusual:
-                    this.addEffect(template);
+                    void this.addEffect(template);
                     break;
                 case Tf2PresetEffectType.Killstreak:
-                    this.setKillsteakEffect(template, presetEffect.color);
+                    void this.setKillsteakEffect(template, presetEffect.color);
                     break;
                 case Tf2PresetEffectType.Taunt:
-                    this.setTauntEffect(template);
+                    void this.setTauntEffect(template);
                     break;
             }
         }
@@ -5283,8 +5298,8 @@ class Tf2Character {
             //item.paintId = presetItem.paint ?? DEFAULT_PAINT_ID;
             //item.weaponEffectId = presetItem.weaponEffect;
             item.setWeaponEffectId(presetItem.weaponEffect ?? null);
-            item.showFestivizer(presetItem.showFestivizer);
-            item.setKillCount(presetItem.killCount ?? null);
+            void item.showFestivizer(presetItem.showFestivizer);
+            void item.setKillCount(presetItem.killCount ?? null);
             item.setSheen(presetItem.sheen ?? 0);
         }
     }
@@ -5294,22 +5309,22 @@ class Tf2Character {
     }
     removeAllItems() {
         for (const [, item] of this.items) {
-            this.#removeItem(item);
+            void this.#removeItem(item);
         }
     }
     removeAllEffects() {
         for (const effect of this.effects) {
             this.removeEffect(effect);
         }
-        this.setKillsteakEffect(null);
-        this.setTauntEffect(null);
+        void this.setKillsteakEffect(null);
+        void this.setTauntEffect(null);
     }
     async copy(other) {
         this.removeAll();
         for (const [, copiedItem] of other.items) {
             const item = await this.addItem(copiedItem.getTemplate());
-            item.setKillCount(copiedItem.getKillCount());
-            item.showFestivizer(copiedItem.getShowFestivizer());
+            void item.setKillCount(copiedItem.getKillCount());
+            void item.showFestivizer(copiedItem.getShowFestivizer());
             item.setCustomTexture(copiedItem.getCustomTexture());
             item.critBoost(copiedItem.isCritBoosted());
             item.setPaint(copiedItem.getPaint());
@@ -5329,18 +5344,18 @@ class Tf2Character {
         }
         const tauntEffect = other.getTauntEffect();
         if (tauntEffect) {
-            this.setTauntEffect(tauntEffect.template);
+            void this.setTauntEffect(tauntEffect.template);
         }
         const killstreakEffects = other.getKillstreakEffects();
         if (killstreakEffects) {
             for (const effect of killstreakEffects) {
                 if (effect) {
-                    this.setKillsteakEffect(effect.template, effect.killstreakColor);
+                    void this.setKillsteakEffect(effect.template, effect.killstreakColor);
                 }
             }
         }
         if (other.getDecapitationLevel() > 0) {
-            this.setDecapitationLevel(other.getDecapitationLevel());
+            void this.setDecapitationLevel(other.getDecapitationLevel());
         }
     }
 }
@@ -5377,13 +5392,14 @@ class Tf2CharacterManager {
     static {
         GraphicsEvents.addEventListener('tick', () => this.#updatePaintColor());
         GraphicsEvents.addEventListener('pick', (event) => this.#pickedModel(event));
-        Tf2LoadoutController.addEventListener('setinvulnerable', event => { this.#setInvulnerable(event.detail); return; });
-        Tf2LoadoutController.addEventListener('setragdoll', event => { this.#setRagdoll(event.detail); return; });
+        Tf2LoadoutController.addEventListener('setinvulnerable', event => { void this.#setInvulnerable(event.detail); return; });
+        Tf2LoadoutController.addEventListener('setragdoll', event => { void this.#setRagdoll(event.detail); return; });
         Tf2LoadoutController.addEventListener('setanim', event => this.#setAnim(event.detail));
-        Tf2LoadoutController.addEventListener('setapplytoall', event => this.#applyToAll = event.detail);
-        Tf2LoadoutController.addEventListener('usebots', event => this.#useBots = event.detail);
-        Tf2LoadoutController.addEventListener('importpresets', event => { this.#importPresets(event.detail); });
-        Tf2LoadoutController.addEventListener('changeanimframe', event => { this.#changeAnimFrame(event.detail); });
+        Tf2LoadoutController.addEventListener('setapplytoall', event => this.#applyToAll = (event).detail);
+        Tf2LoadoutController.addEventListener('usebots', event => this.#useBots = (event).detail);
+        Tf2LoadoutController.addEventListener('importpresets', event => { void this.#importPresets(event.detail); });
+        Tf2LoadoutController.addEventListener('changeanimframe', event => { void this.#changeAnimFrame(event.detail); });
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         OptionsManagerEvents.addEventListener('app.loadout.presets', (event) => this.#loadPresets(event.detail.value));
         this.#initDispositions();
     }
@@ -5402,11 +5418,11 @@ class Tf2CharacterManager {
         slot.character = character;
         // set the character visible
         character.setVisible(true);
-        character.setTeam(this.#team);
+        void character.setTeam(this.#team);
         const characterTemplate = Tf2CharactersList.get(characterClass);
         if (characterTemplate) {
             const modelName = characterTemplate.name;
-            character.loadModel(scene, characterTemplate.path, modelName);
+            void character.loadModel(scene, characterTemplate.path, modelName);
             const model = await character.getModel();
             if (model) {
                 model.sourceModel.mdl.addExternalMdl('models/player/loadout_tf/' + modelName.toLowerCase().replace(/bots\/[^\/]*\/bot_/, 'player/') + '_loadout_tf_animations.mdl');
@@ -5442,7 +5458,7 @@ class Tf2CharacterManager {
         Tf2ItemManager.setCurrentCharacter(character);
         //EffectManager.setCurrentCharacter(character);
         Tf2LoadoutController.dispatchEvent('characterchanged', { detail: character });
-        (async () => {
+        void (async () => {
             const model = await character.getModel();
             if (model) {
                 const selectedEntity = getSceneExplorer().getSelectedEntity();
@@ -5499,7 +5515,7 @@ class Tf2CharacterManager {
         else {
             const character = this.getCurrentCharacter();
             if (character) {
-                character.setTeam(team);
+                void character.setTeam(team);
             }
         }
     }
@@ -5578,10 +5594,10 @@ class Tf2CharacterManager {
             const slot = slots[i];
             const disposition = dispositions[i];
             if (disposition) {
-                slot.setPosition(disposition.position);
-                slot.setOrientation(disposition.orientation);
+                void slot.setPosition(disposition.position);
+                void slot.setOrientation(disposition.orientation);
                 if (slot.character) {
-                    slot.character.getModel().then((model) => {
+                    void slot.character.getModel().then((model) => {
                         model?.setPosition(disposition.position);
                         model?.setOrientation(disposition.orientation);
                     });
@@ -5669,7 +5685,7 @@ class Tf2CharacterManager {
         if (!preset) {
             return;
         }
-        currentCharacter.loadPreset(preset);
+        void currentCharacter.loadPreset(preset);
     }
     static savePresets() {
         const j = {};
@@ -5858,7 +5874,7 @@ class Tf2CharacterManager {
     static #pickedModel(pickEvent) {
         const model = pickEvent.detail.entity;
         if (model) {
-            this.#selectCharacterPerDynamicProp(model);
+            void this.#selectCharacterPerDynamicProp(model);
         }
     }
     static async #selectCharacterPerDynamicProp(prop) {
