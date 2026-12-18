@@ -313,6 +313,8 @@ export class Dota2Item {
 					break;
 				case 'persona':
 				case 'particle':
+				case 'hero_model_change':
+				case 'model_skin':
 					// Dealt with in hero processModifiers() method
 					break;
 				case 'hero_scale':
