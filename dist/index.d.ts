@@ -217,7 +217,7 @@ export declare class Dota2ItemTemplate {
     getModelName(styleId: number, model?: number): string;
     get repository(): string;
     get isBaseItem(): boolean;
-    get bundle(): string | undefined;
+    get bundle(): string[] | undefined;
     get assetModifiers(): JSONObject[];
     get rarity(): string | undefined;
     get skin(): string | undefined;

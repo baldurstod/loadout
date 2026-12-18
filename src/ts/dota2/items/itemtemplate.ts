@@ -47,8 +47,8 @@ export class Dota2ItemTemplate {
 		return this.#definition.baseItem == '1';
 	}
 
-	get bundle(): string | undefined {
-		return this.#definition.bundle as string;
+	get bundle(): string[] | undefined {
+		return this.#definition.bundle as string[];
 	}
 
 	get assetModifiers(): JSONObject[] {
