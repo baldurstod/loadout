@@ -306,26 +306,27 @@ export declare function getTf2ClassAnimations(tf2Class: Tf2Class): ClassAnimatio
 export declare function getTf2TeamId(team: Tf2Team): 0 | 1;
 
 export declare enum ItemFilterAttribute {
-    Name = 0,
-    Selected = 1,
-    Workshop = 2,
-    SfmWorkshop = 3,
-    SfmUniverse = 4,
-    SfmModel = 5,
-    HideConflict = 6,
-    TournamentMedals = 7,
-    ShowMultiClass = 8,
-    ShowOneClass = 9,
-    ShowAllClass = 10,
-    DoNotFilterPerClass = 11,
-    Paintable = 12,
-    Warpaintable = 13,
-    Halloween = 14,
-    DisplayMedals = 15,
-    DisplayWeapons = 16,
-    DisplayCosmetics = 17,
-    DisplayTaunts = 18,
-    Collection = 19
+    Id = 0,
+    Name = 1,
+    Selected = 2,
+    Workshop = 3,
+    SfmWorkshop = 4,
+    SfmUniverse = 5,
+    SfmModel = 6,
+    HideConflict = 7,
+    TournamentMedals = 8,
+    ShowMultiClass = 9,
+    ShowOneClass = 10,
+    ShowAllClass = 11,
+    DoNotFilterPerClass = 12,
+    Paintable = 13,
+    Warpaintable = 14,
+    Halloween = 15,
+    DisplayMedals = 16,
+    DisplayWeapons = 17,
+    DisplayCosmetics = 18,
+    DisplayTaunts = 19,
+    Collection = 20
 }
 
 export declare type ItemPinned = {

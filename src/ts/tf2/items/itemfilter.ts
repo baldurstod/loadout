@@ -13,6 +13,7 @@ export enum ItemFilterResult {
 }
 
 export class Tf2ItemFilter {
+	id?: string;
 	name?: string;
 	selected = false;
 	workshop = false;
@@ -76,6 +77,13 @@ export class Tf2ItemFilter {
 
 		if (!item.isSfmWorkshop() && !this.doNotFilterPerClass && characterClass !== null && characterClass !== Tf2Class.None && characterClass !== Tf2Class.Empty && characterClass !== Tf2Class.CompareWarpaints && !item.isUsedByClass(characterClass)) {
 			return ItemFilterResult.ExcludedClass;
+		}
+
+		if (this.id !== undefined && this.id != '') {
+			if (this.id != item.id) {
+				++excludedItems.e;
+				return ItemFilterResult.ExcludedFilter;
+			}
 		}
 
 		const f = this.name;
@@ -328,6 +336,9 @@ export class Tf2ItemFilter {
 
 	setAttribute(attribute: ItemFilterAttribute, value: boolean | string | undefined): void {
 		switch (attribute) {
+			case ItemFilterAttribute.Id:
+				this.id = value as string;
+				break;
 			case ItemFilterAttribute.Name:
 				this.name = value as string;
 				break;

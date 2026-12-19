@@ -1406,26 +1406,27 @@ class Tf2LoadoutController {
 }
 var ItemFilterAttribute;
 (function (ItemFilterAttribute) {
-    ItemFilterAttribute[ItemFilterAttribute["Name"] = 0] = "Name";
-    ItemFilterAttribute[ItemFilterAttribute["Selected"] = 1] = "Selected";
-    ItemFilterAttribute[ItemFilterAttribute["Workshop"] = 2] = "Workshop";
-    ItemFilterAttribute[ItemFilterAttribute["SfmWorkshop"] = 3] = "SfmWorkshop";
-    ItemFilterAttribute[ItemFilterAttribute["SfmUniverse"] = 4] = "SfmUniverse";
-    ItemFilterAttribute[ItemFilterAttribute["SfmModel"] = 5] = "SfmModel";
-    ItemFilterAttribute[ItemFilterAttribute["HideConflict"] = 6] = "HideConflict";
-    ItemFilterAttribute[ItemFilterAttribute["TournamentMedals"] = 7] = "TournamentMedals";
-    ItemFilterAttribute[ItemFilterAttribute["ShowMultiClass"] = 8] = "ShowMultiClass";
-    ItemFilterAttribute[ItemFilterAttribute["ShowOneClass"] = 9] = "ShowOneClass";
-    ItemFilterAttribute[ItemFilterAttribute["ShowAllClass"] = 10] = "ShowAllClass";
-    ItemFilterAttribute[ItemFilterAttribute["DoNotFilterPerClass"] = 11] = "DoNotFilterPerClass";
-    ItemFilterAttribute[ItemFilterAttribute["Paintable"] = 12] = "Paintable";
-    ItemFilterAttribute[ItemFilterAttribute["Warpaintable"] = 13] = "Warpaintable";
-    ItemFilterAttribute[ItemFilterAttribute["Halloween"] = 14] = "Halloween";
-    ItemFilterAttribute[ItemFilterAttribute["DisplayMedals"] = 15] = "DisplayMedals";
-    ItemFilterAttribute[ItemFilterAttribute["DisplayWeapons"] = 16] = "DisplayWeapons";
-    ItemFilterAttribute[ItemFilterAttribute["DisplayCosmetics"] = 17] = "DisplayCosmetics";
-    ItemFilterAttribute[ItemFilterAttribute["DisplayTaunts"] = 18] = "DisplayTaunts";
-    ItemFilterAttribute[ItemFilterAttribute["Collection"] = 19] = "Collection";
+    ItemFilterAttribute[ItemFilterAttribute["Id"] = 0] = "Id";
+    ItemFilterAttribute[ItemFilterAttribute["Name"] = 1] = "Name";
+    ItemFilterAttribute[ItemFilterAttribute["Selected"] = 2] = "Selected";
+    ItemFilterAttribute[ItemFilterAttribute["Workshop"] = 3] = "Workshop";
+    ItemFilterAttribute[ItemFilterAttribute["SfmWorkshop"] = 4] = "SfmWorkshop";
+    ItemFilterAttribute[ItemFilterAttribute["SfmUniverse"] = 5] = "SfmUniverse";
+    ItemFilterAttribute[ItemFilterAttribute["SfmModel"] = 6] = "SfmModel";
+    ItemFilterAttribute[ItemFilterAttribute["HideConflict"] = 7] = "HideConflict";
+    ItemFilterAttribute[ItemFilterAttribute["TournamentMedals"] = 8] = "TournamentMedals";
+    ItemFilterAttribute[ItemFilterAttribute["ShowMultiClass"] = 9] = "ShowMultiClass";
+    ItemFilterAttribute[ItemFilterAttribute["ShowOneClass"] = 10] = "ShowOneClass";
+    ItemFilterAttribute[ItemFilterAttribute["ShowAllClass"] = 11] = "ShowAllClass";
+    ItemFilterAttribute[ItemFilterAttribute["DoNotFilterPerClass"] = 12] = "DoNotFilterPerClass";
+    ItemFilterAttribute[ItemFilterAttribute["Paintable"] = 13] = "Paintable";
+    ItemFilterAttribute[ItemFilterAttribute["Warpaintable"] = 14] = "Warpaintable";
+    ItemFilterAttribute[ItemFilterAttribute["Halloween"] = 15] = "Halloween";
+    ItemFilterAttribute[ItemFilterAttribute["DisplayMedals"] = 16] = "DisplayMedals";
+    ItemFilterAttribute[ItemFilterAttribute["DisplayWeapons"] = 17] = "DisplayWeapons";
+    ItemFilterAttribute[ItemFilterAttribute["DisplayCosmetics"] = 18] = "DisplayCosmetics";
+    ItemFilterAttribute[ItemFilterAttribute["DisplayTaunts"] = 19] = "DisplayTaunts";
+    ItemFilterAttribute[ItemFilterAttribute["Collection"] = 20] = "Collection";
 })(ItemFilterAttribute || (ItemFilterAttribute = {}));
 
 const COMMUNITY_SPARKLE_EFFECT = 4;
@@ -2280,6 +2281,7 @@ var ItemFilterResult;
     ItemFilterResult[ItemFilterResult["Conflicting"] = 4] = "Conflicting";
 })(ItemFilterResult || (ItemFilterResult = {}));
 class Tf2ItemFilter {
+    id;
     name;
     selected = false;
     workshop = false;
@@ -2337,6 +2339,12 @@ class Tf2ItemFilter {
         }
         if (!item.isSfmWorkshop() && !this.doNotFilterPerClass && characterClass !== null && characterClass !== Tf2Class.None && characterClass !== Tf2Class.Empty && characterClass !== Tf2Class.CompareWarpaints && !item.isUsedByClass(characterClass)) {
             return ItemFilterResult.ExcludedClass;
+        }
+        if (this.id !== undefined && this.id != '') {
+            if (this.id != item.id) {
+                ++excludedItems.e;
+                return ItemFilterResult.ExcludedFilter;
+            }
         }
         const f = this.name;
         let positive = false;
@@ -2562,6 +2570,9 @@ class Tf2ItemFilter {
     }
     setAttribute(attribute, value) {
         switch (attribute) {
+            case ItemFilterAttribute.Id:
+                this.id = value;
+                break;
             case ItemFilterAttribute.Name:
                 this.name = value;
                 break;

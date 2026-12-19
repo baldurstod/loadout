@@ -93,6 +93,7 @@ export class Tf2LoadoutController {
 }
 
 export enum ItemFilterAttribute {//TODO: turn into type
+	Id,
 	Name,
 	Selected,
 	Workshop,
