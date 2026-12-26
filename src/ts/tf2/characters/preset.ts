@@ -22,7 +22,18 @@ export class Tf2PresetItem {
 
 	fromJSON(json: JSONObject): boolean {
 		if (json.id !== undefined) {
-			this.id = json.id as string;
+			if (typeof json.id === 'string') {
+				const arr = json.id.split('~');
+				this.id = Number(arr[0]);
+				if (arr.length > 1) {
+					this.style = Number(arr[1]);
+				}
+			} else {
+				this.id = Number(json.id);
+			}
+		}
+		if (json.style !== undefined) {
+			this.style = Number(json.style);
 		}
 		if (json.paint !== undefined) {
 			this.paint = json.paint as number;

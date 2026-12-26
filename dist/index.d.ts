@@ -517,7 +517,7 @@ export declare class Tf2Character {
     readonly characterClass: Tf2Class;
     readonly name: string;
     readonly npc: string;
-    readonly items: Map3<Tf2ItemSource, Tf2ItemId, number, Tf2Item>;
+    readonly items: Map3<Tf2ItemSource, number, number, Tf2Item>;
     readonly effects: Set<Tf2Effect>;
     static autoSelectAnim: boolean;
     constructor(characterClass: Tf2Class);

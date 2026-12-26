@@ -82,13 +82,13 @@ export class Tf2ItemManager {
 
 		WeaponManager.addEventListener(WeaponManagerEvents.AddWarpaint, event => {
 			const detail = (event as CustomEvent).detail as {
-				p1: string;
+				p1: Tf2ItemId;
 				p2: string;
 				p3: string;
 				p4: string;
 			};
 
-			void this.#addWarpaint('tf2', String(detail.p1), 0/*TODO: check if a style 0 is OK*/, String(detail.p2), detail.p3, detail.p4);
+			void this.#addWarpaint('tf2', detail.p1, 0/*TODO: check if a style 0 is OK*/, String(detail.p2), detail.p3, detail.p4);
 		});
 
 		// TODO: remove OptionsManagerEvents
@@ -132,7 +132,7 @@ export class Tf2ItemManager {
 	}
 
 	static getItemTemplate(source: Tf2ItemSource, id: Tf2ItemId, style: number): Tf2ItemTemplate | null {
-		return this.#itemTemplates.get(source, String(id), style) ?? null;
+		return this.#itemTemplates.get(source, id, style) ?? null;
 	}
 
 	static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null {
@@ -367,14 +367,14 @@ export class Tf2ItemManager {
 			pinned.splice(index, 1);
 		}
 
-		OptionsManager.setItem('app.items.pinned', pinned as string[]);
+		OptionsManager.setItem('app.items.pinned', pinned);
 	}
 
-	static #setPinned(pinned: (string | [string, string])[]): void {
+	static #setPinned(pinned: (string | [string, number])[]): void {
 		this.#filters.pinned.clear();
 		for (const p of pinned) {
 			if (typeof p === 'string') {
-				this.#filters.pinned.add('tf2', p);
+				this.#filters.pinned.add('tf2', Number(p));
 			} else {
 				this.#filters.pinned.add(p[0] as Tf2ItemSource, p[1]);
 			}
@@ -561,14 +561,12 @@ export class Tf2ItemManager {
 
 					const aId = a[3].id;
 					const bId = b[3].id;
-					const aId2 = parseInt(aId as string, 10);//TODO: remove this line once we get rid of string ids
-					const bId2 = parseInt(bId as string, 10);//TODO: remove this line once we get rid of string ids
 
-					if (aId2 == bId2) {
+					if (aId == bId) {
 						return 0;
 					}
 
-					return aId2 < bId2 ? -sortingDirection : sortingDirection;
+					return aId < bId ? -sortingDirection : sortingDirection;
 				}
 			);
 		}
@@ -580,16 +578,18 @@ export class Tf2ItemManager {
 
 	static async #addWarpaint(source: Tf2ItemSource, itemId: Tf2ItemId, style: number, warpaintId: string, weaponName: string, descToken: string): Promise<void> {
 		let template = this.getItemTemplate(source, itemId, style);
+		/*
 		if (!template) {
 			itemId += '~0';
 			template = this.getItemTemplate(source, itemId, style);
 		}
+		*/
 		if (template) {
 			if ((Number(itemId) >= FIRST_LEGACY_WARPAINT) && (Number(itemId) <= LAST_LEGACY_WARPAINT)) {//old warpaints
 				const weaponId = await this.#getWeaponByModel(await template.getModel(''/*TODO: set this parameter optional*/) ?? '');
 				if (weaponId !== null) {
 					await this.#addWarpaint(source, weaponId, style, warpaintId, weaponName, descToken);
-					setLegacyWarpaint(Number(itemId), weaponId as string);
+					setLegacyWarpaint(itemId, weaponId);
 				}
 			} else {
 				template.addWarpaint(warpaintId, weaponName, descToken);
@@ -638,7 +638,7 @@ export class Tf2ItemManager {
 
 		for (const item of itemList) {
 			// eslint-disable-next-line @typescript-eslint/no-base-to-string
-			item.id = String(item.publishedfileid);
+			item.id = Number(item.publishedfileid);
 			//item.image_inventory = item.preview_url;
 			if ((item.preview_url as string)?.startsWith('/')) {
 				item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + (item.preview_url as string);
@@ -746,7 +746,7 @@ export class Tf2ItemManager {
 			item.workshopMetadata = null;
 			item.paintable = false;
 
-			const itemTemplate = new Tf2ItemTemplate('sfmworkshop', item.id, 0, item);
+			const itemTemplate = new Tf2ItemTemplate('sfmworkshop', Number(item.id), 0, item);
 			this.#itemTemplates.set('sfmworkshop', itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
 
 			//const keywords = '';

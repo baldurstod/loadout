@@ -2543,7 +2543,7 @@ class Tf2ItemFilter {
         if (!item.isSfmWorkshop() && !this.doNotFilterPerClass && characterClass !== null && characterClass !== Tf2Class.None && characterClass !== Tf2Class.Empty && characterClass !== Tf2Class.CompareWarpaints && !item.isUsedByClass(characterClass)) {
             return ItemFilterResult.ExcludedClass;
         }
-        if (this.id !== undefined && this.id != '') {
+        if (this.id !== undefined && this.id != 0) {
             if (this.id != item.id) {
                 ++excludedItems.e;
                 return ItemFilterResult.ExcludedFilter;
@@ -2773,7 +2773,7 @@ class Tf2ItemFilter {
     setAttribute(attribute, value) {
         switch (attribute) {
             case ItemFilterAttribute.Id:
-                this.id = value;
+                this.id = Number(value);
                 break;
             case ItemFilterAttribute.Name:
                 this.name = value;
@@ -3260,7 +3260,7 @@ class Tf2ItemManager {
         Tf2LoadoutController.addEventListener('inititems', () => { void this.initItems(); });
         WeaponManager.addEventListener(WeaponManagerEvents.AddWarpaint, event => {
             const detail = event.detail;
-            void this.#addWarpaint('tf2', String(detail.p1), 0 /*TODO: check if a style 0 is OK*/, String(detail.p2), detail.p3, detail.p4);
+            void this.#addWarpaint('tf2', detail.p1, 0 /*TODO: check if a style 0 is OK*/, String(detail.p2), detail.p3, detail.p4);
         });
         // TODO: remove OptionsManagerEvents
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -3294,7 +3294,7 @@ class Tf2ItemManager {
         return new Map(this.#itemTemplates.getSubMap(source));
     }
     static getItemTemplate(source, id, style) {
-        return this.#itemTemplates.get(source, String(id), style) ?? null;
+        return this.#itemTemplates.get(source, id, style) ?? null;
     }
     static getEffectTemplate(type, id) {
         return this.#effectTemplates.get(type, id) ?? null;
@@ -3499,7 +3499,7 @@ class Tf2ItemManager {
         this.#filters.pinned.clear();
         for (const p of pinned) {
             if (typeof p === 'string') {
-                this.#filters.pinned.add('tf2', p);
+                this.#filters.pinned.add('tf2', Number(p));
             }
             else {
                 this.#filters.pinned.add(p[0], p[1]);
@@ -3660,12 +3660,10 @@ class Tf2ItemManager {
                 }
                 const aId = a[3].id;
                 const bId = b[3].id;
-                const aId2 = parseInt(aId, 10); //TODO: remove this line once we get rid of string ids
-                const bId2 = parseInt(bId, 10); //TODO: remove this line once we get rid of string ids
-                if (aId2 == bId2) {
+                if (aId == bId) {
                     return 0;
                 }
-                return aId2 < bId2 ? -sortingDirection : sortingDirection;
+                return aId < bId ? -sortingDirection : sortingDirection;
             });
         };
     }
@@ -3674,16 +3672,18 @@ class Tf2ItemManager {
     }
     static async #addWarpaint(source, itemId, style, warpaintId, weaponName, descToken) {
         let template = this.getItemTemplate(source, itemId, style);
+        /*
         if (!template) {
             itemId += '~0';
             template = this.getItemTemplate(source, itemId, style);
         }
+        */
         if (template) {
             if ((Number(itemId) >= FIRST_LEGACY_WARPAINT) && (Number(itemId) <= LAST_LEGACY_WARPAINT)) { //old warpaints
                 const weaponId = await this.#getWeaponByModel(await template.getModel('' /*TODO: set this parameter optional*/) ?? '');
                 if (weaponId !== null) {
                     await this.#addWarpaint(source, weaponId, style, warpaintId, weaponName, descToken);
-                    setLegacyWarpaint(Number(itemId), weaponId);
+                    setLegacyWarpaint(itemId, weaponId);
                 }
             }
             else {
@@ -3728,7 +3728,7 @@ class Tf2ItemManager {
         }
         for (const item of itemList) {
             // eslint-disable-next-line @typescript-eslint/no-base-to-string
-            item.id = String(item.publishedfileid);
+            item.id = Number(item.publishedfileid);
             //item.image_inventory = item.preview_url;
             if (item.preview_url?.startsWith('/')) {
                 item.image_inventory = WORKSHOP_UGC_IMG_PREFIX + item.preview_url;
@@ -3825,7 +3825,7 @@ class Tf2ItemManager {
             item.name = item.title;
             item.workshopMetadata = null;
             item.paintable = false;
-            const itemTemplate = new Tf2ItemTemplate('sfmworkshop', item.id, 0, item);
+            const itemTemplate = new Tf2ItemTemplate('sfmworkshop', Number(item.id), 0, item);
             this.#itemTemplates.set('sfmworkshop', itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
             //const keywords = '';
             if (item.player_bodygroups) ;
@@ -4544,7 +4544,19 @@ class Tf2PresetItem {
     killCount;
     fromJSON(json) {
         if (json.id !== undefined) {
-            this.id = json.id;
+            if (typeof json.id === 'string') {
+                const arr = json.id.split('~');
+                this.id = Number(arr[0]);
+                if (arr.length > 1) {
+                    this.style = Number(arr[1]);
+                }
+            }
+            else {
+                this.id = Number(json.id);
+            }
+        }
+        if (json.style !== undefined) {
+            this.style = Number(json.style);
         }
         if (json.paint !== undefined) {
             this.paint = json.paint;
@@ -5449,11 +5461,6 @@ class Tf2Character {
         for (const [, , , item] of this.items) {
             const presetItem = new Tf2PresetItem();
             presetItem.id = item.id;
-            // TODO: remove the bullshit bellow
-            if ((typeof presetItem.id == 'string') && presetItem.id.startsWith('w')) {
-                // Remove leading w
-                presetItem.id = presetItem.id.substring(1);
-            }
             presetItem.isWorkshop = item.getTemplate().isWorkshop();
             presetItem.isTournamentMedal = item.getTemplate().isTournamentMedal();
             if (item.getWarpaintId() !== null) {

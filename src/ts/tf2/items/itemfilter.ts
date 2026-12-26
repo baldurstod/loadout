@@ -15,7 +15,7 @@ export enum ItemFilterResult {
 }
 
 export class Tf2ItemFilter {
-	id?: string;
+	id?: Tf2ItemId;
 	name?: string;
 	selected = false;
 	workshop = false;
@@ -81,7 +81,7 @@ export class Tf2ItemFilter {
 			return ItemFilterResult.ExcludedClass;
 		}
 
-		if (this.id !== undefined && this.id != '') {
+		if (this.id !== undefined && this.id != 0) {
 			if (this.id != item.id) {
 				++excludedItems.e;
 				return ItemFilterResult.ExcludedFilter;
@@ -335,10 +335,10 @@ export class Tf2ItemFilter {
 		return ItemFilterResult.Ok;
 	}
 
-	setAttribute(attribute: ItemFilterAttribute, value: boolean | string | undefined): void {
+	setAttribute(attribute: ItemFilterAttribute, value: number | boolean | string | undefined): void {
 		switch (attribute) {
 			case ItemFilterAttribute.Id:
-				this.id = value as string;
+				this.id = Number(value);
 				break;
 			case ItemFilterAttribute.Name:
 				this.name = value as string;

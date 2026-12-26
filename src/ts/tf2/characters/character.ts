@@ -773,11 +773,6 @@ export class Tf2Character {
 			const presetItem = new Tf2PresetItem();
 
 			presetItem.id = item.id;
-			// TODO: remove the bullshit bellow
-			if ((typeof presetItem.id == 'string') && presetItem.id.startsWith('w')) {
-				// Remove leading w
-				presetItem.id = presetItem.id.substring(1);
-			}
 			presetItem.isWorkshop = item.getTemplate().isWorkshop();
 			presetItem.isTournamentMedal = item.getTemplate().isTournamentMedal();
 
