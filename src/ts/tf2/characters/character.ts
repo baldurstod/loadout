@@ -1,9 +1,11 @@
 import { vec3 } from 'gl-matrix';
 import { ChoreographiesManager, ChoreographyEventType, Material, Property, RandomFloat, Repositories, Scene, Source1MaterialManager, Source1ModelInstance, Source1ParticleControler, Source1ParticleSystem, Source1SoundManager } from 'harmony-3d';
 import { unserializeDmxSync } from 'harmony-dmx';
+import { Tf2ItemId } from 'harmony-tf2-utils';
+import { Map3 } from 'harmony-utils';
 import { addTF2Model } from '../addtf2model';
 import { EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT } from '../constants';
-import { Tf2LoadoutController } from '../controller';
+import { Tf2ItemSource, Tf2LoadoutController } from '../controller';
 import { Tf2Effect } from '../effects/effect';
 import { Tf2EffectTemplate, Tf2EffectType } from '../effects/effecttemplate';
 import { getTf2TeamId, Tf2Team } from '../enums';
@@ -32,7 +34,7 @@ export class Tf2Character {
 	readonly characterClass: Tf2Class;
 	readonly name: string;
 	readonly npc: string;
-	readonly items = new Map<string, Tf2Item>();
+	readonly items = new Map3<Tf2ItemSource, Tf2ItemId, number, Tf2Item>();
 	#showBodyParts = new Map<string, boolean>();
 	#model: Source1ModelInstance | null = null;
 	#extraModels = new Set<Source1ModelInstance>();
@@ -117,7 +119,7 @@ export class Tf2Character {
 	async setTeam(team: Tf2Team): Promise<void> {
 		this.#team = team;
 
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			await item.setTeam(team);
 		}
 		await this.#refreshSkin();
@@ -176,12 +178,12 @@ export class Tf2Character {
 		return this.#team;
 	}
 
-	getItemById(itemId: string): Tf2Item | undefined {
-		return this.items.get(itemId);
+	getItemById(source: Tf2ItemSource, itemId: Tf2ItemId, style: number): Tf2Item | undefined {
+		return this.items.get(source, itemId, style);
 	}
 
 	async toggleItem(template: Tf2ItemTemplate): Promise<[Tf2Item, boolean]> {
-		const existingItem = this.items.get(template.id);
+		const existingItem = this.items.get(template.source, template.id, template.style);
 
 		if (existingItem) {
 			void this.#removeItem(existingItem);
@@ -192,7 +194,7 @@ export class Tf2Character {
 	}
 
 	async addItem(template: Tf2ItemTemplate): Promise<Tf2Item> {
-		const existingItem = this.items.get(template.id);
+		const existingItem = this.items.get(template.source, template.id, template.style);
 
 		if (existingItem) {
 			return existingItem;
@@ -202,7 +204,7 @@ export class Tf2Character {
 	}
 
 	async #removeItem(item: Tf2Item): Promise<void> {
-		this.items.delete(item.id);
+		this.items.delete(item.source, item.id, item.style);
 		if (item == this.#taunt) {
 			this.#taunt = null;
 			// TODO: play end choreo
@@ -242,7 +244,7 @@ export class Tf2Character {
 
 	async #addItem(template: Tf2ItemTemplate): Promise<Tf2Item> {
 		const item = new Tf2Item(template, this);
-		this.items.set(template.id, item);
+		this.items.set(template.source, template.id, template.style, item);
 		const npc = Tf2CharactersList.get(this.characterClass)!.name
 		await item.loadModel(npc);
 		await this.#ready;
@@ -255,7 +257,8 @@ export class Tf2Character {
 		if (item.isTaunt()) {
 			if (this.#taunt) {
 				void this.#taunt.remove();
-				this.items.delete(this.#taunt.id);
+				const taunt = this.#taunt;
+				this.items.delete(taunt.source, taunt.id, taunt.style);
 				if (this.#model) {
 					this.#model.useNewAnimSystem = false;
 					this.#userAnim = '';
@@ -309,7 +312,7 @@ export class Tf2Character {
 	}
 
 	updatePaintColor(): void {
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			item.updatePaintColor();
 		}
 	}
@@ -359,7 +362,7 @@ export class Tf2Character {
 			this.renderBodyPart(classRemovableParts, false);
 		}
 
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			const playerBodygroups = item.getTemplate().playerBodygroups;
 			if (playerBodygroups) {
 				for (bodyGroupIndex in playerBodygroups) {
@@ -424,7 +427,7 @@ export class Tf2Character {
 		if (Tf2Character.autoSelectAnim) {
 			void this.#playAnim(pose + '_secondary');
 		}
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			const animSlot = item.getTemplate().animSlot;
 			const itemSlot = item.getTemplate().getItemSlotPerClass(Tf2CharactersList.get(this.characterClass)?.name ?? 'scout'/*TODO: fix* scout*/);
 			if (itemSlot != 'action' && animSlot && animSlot.toLowerCase() != 'building') {
@@ -473,7 +476,7 @@ export class Tf2Character {
 
 	#processSoul(): void {
 		this.#zombieSkin = false;
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			if (item.getTemplate().name.includes('Voodoo-Cursed')) {
 				this.#zombieSkin = true;
 			}
@@ -556,7 +559,7 @@ export class Tf2Character {
 	async #updateFlexes(): Promise<void> {
 		await this.#ready;
 		this.#model?.setFlexes(this.#flexControllers);
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			(await item.getModel())?.setFlexes(this.#flexControllers);
 		}
 
@@ -593,7 +596,7 @@ export class Tf2Character {
 		}
 
 		if (this.characterClass == Tf2Class.Empty) {
-			for (const [, item] of this.items) {
+			for (const [, , , item] of this.items) {
 				const model = await item.getModel();
 				if (model) {
 					model.attachSystem(effect.system, attachment, 0);// TODO: offset
@@ -766,11 +769,12 @@ export class Tf2Character {
 		preset.character = npc;
 		preset.decapitationLevel = this.#decapitationLevel;
 
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			const presetItem = new Tf2PresetItem();
 
 			presetItem.id = item.id;
-			if (presetItem.id.startsWith('w')) {
+			// TODO: remove the bullshit bellow
+			if ((typeof presetItem.id == 'string') && presetItem.id.startsWith('w')) {
 				// Remove leading w
 				presetItem.id = presetItem.id.substring(1);
 			}
@@ -875,11 +879,14 @@ export class Tf2Character {
 	async #loadPresetItem(presetItem: Tf2PresetItem): Promise<void> {
 		let itemId = presetItem.id;
 
+		let source: Tf2ItemSource = 'tf2';
+
 		if (presetItem.isWorkshop) {
-			itemId = 'w' + itemId;
+			//itemId = 'w' + itemId;
+			source = 'tf2workshop';
 		}
 
-		const template = Tf2ItemManager.getItemTemplate(itemId);
+		const template = Tf2ItemManager.getItemTemplate(source, itemId, presetItem.style ?? 0);
 		if (!template) {
 			return;
 		}
@@ -910,7 +917,7 @@ export class Tf2Character {
 	}
 
 	removeAllItems(): void {
-		for (const [, item] of this.items) {
+		for (const [, , , item] of this.items) {
 			void this.#removeItem(item);
 		}
 	}
@@ -926,7 +933,7 @@ export class Tf2Character {
 	async copy(other: Tf2Character): Promise<void> {
 		this.removeAll();
 
-		for (const [, copiedItem] of other.items) {
+		for (const [, , , copiedItem] of other.items) {
 			const item = await this.addItem(copiedItem.getTemplate());
 
 			void item.setKillCount(copiedItem.getKillCount());

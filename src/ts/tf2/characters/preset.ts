@@ -1,10 +1,14 @@
 import { ReadonlyVec3, vec3 } from 'gl-matrix';
+import { Tf2ItemId } from 'harmony-tf2-utils';
 import { JSONArray, JSONObject } from 'harmony-types';
+import { Tf2ItemSource } from '../controller';
 import { Tf2EffectType } from '../effects/effecttemplate';
 import { KillstreakColor } from '../paints/killstreaks';
 
 export class Tf2PresetItem {
-	id = '';
+	source?: Tf2ItemSource;//TODO: set non optionnal
+	id: Tf2ItemId = 0;
+	style?: number = 0;
 	paint?: number;
 	warpaintId?: number;
 	warpaintWear?: number;

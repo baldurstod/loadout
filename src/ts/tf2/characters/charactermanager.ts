@@ -1,10 +1,11 @@
 import { quat, vec3 } from 'gl-matrix';
 import { Camera, Entity, getSceneExplorer, GraphicPickEvent, GraphicsEvents, Scene } from 'harmony-3d';
 import { OptionsManager, OptionsManagerEvents } from 'harmony-browser-utils';
+import { Tf2ItemId } from 'harmony-tf2-utils';
 import { JSONObject, uint } from 'harmony-types';
 import positionJSON from '../../../json/slotsposition.json';
 import { TF2_TOOLBOX_MODEL } from '../constants';
-import { Tf2LoadoutController } from '../controller';
+import { Tf2ItemSource, Tf2LoadoutController } from '../controller';
 import { Tf2Team, UsePlayerModels } from '../enums';
 import { Tf2ItemManager } from '../items/itemmanager';
 import { ClassAnimations, getTf2ClassAnimations } from './animations';
@@ -219,10 +220,10 @@ export class Tf2CharacterManager {
 		return this.#currentCharacter;
 	}
 
-	static setCustomTexture(itemId: string, customTextureName: string): void {
+	static setCustomTexture(source: Tf2ItemSource, itemId: Tf2ItemId, style: number, customTextureName: string): void {
 		const currentCharacter = this.getCurrentCharacter();
 		if (currentCharacter) {
-			const item = currentCharacter.getItemById(itemId);
+			const item = currentCharacter.getItemById(source, itemId, style);
 			if (item) {
 				item.setCustomTexture(customTextureName);
 			}

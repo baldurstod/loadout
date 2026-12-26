@@ -1,5 +1,7 @@
+import { Tf2ItemId } from 'harmony-tf2-utils';
+import { Set2 } from 'harmony-utils';
 import { Tf2CharactersList, Tf2Class } from '../characters/characters';
-import { ItemFilterAttribute } from '../controller';
+import { ItemFilterAttribute, Tf2ItemSource } from '../controller';
 import { hasConflict } from './hasconflict';
 import { Tf2Item } from './item';
 import { Tf2ItemTemplate } from './itemtemplate';
@@ -26,7 +28,7 @@ export class Tf2ItemFilter {
 	showOneClass = true;
 	showAllClass = true;
 	doNotFilterPerClass = false;
-	pinned: string[] = [];
+	readonly pinned = new Set2<Tf2ItemSource, Tf2ItemId>();
 	paintable?: boolean;
 	warpaintable?: boolean;
 	halloween?: boolean;
@@ -55,7 +57,7 @@ export class Tf2ItemFilter {
 		}
 
 		if (item.isSfmWorkshop()) {
-			if (this.pinned.indexOf(item.id) > -1) {
+			if (this.pinned.has(item.source, item.id)) {
 				return ItemFilterResult.Ok;
 			}
 		}
@@ -240,8 +242,7 @@ export class Tf2ItemFilter {
 		}
 
 		if (this.selected) {
-			const itemId = item.id;
-			if (this.pinned.indexOf(itemId) > -1) {
+			if (this.pinned.has(item.source, item.id)) {
 				return ItemFilterResult.Ok;
 			}
 		}

@@ -126,7 +126,7 @@ export type ItemPinned = {
 	pinned: boolean;
 }
 
-export type Tf2ItemSource = 'tf2' | 'tf2workshop' | 'sfmworkshop';
+export type Tf2ItemSource = 'tf2' | 'tf2workshop' | 'sfmworkshop';// TODO: add tournament medals source ?
 
 export type Tf2ItemSortDirection = {
 	source: Tf2ItemSource;

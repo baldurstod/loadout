@@ -1350,6 +1350,422 @@ function getTf2ClassAnimations(tf2Class) {
     return TF2_CLASS_ANIMATIONS.get(tf2Class) ?? null;
 }
 
+/**
+ * Map2 holds a key-key-value triplet using an underlying Map
+ * Any value can be used as either keys or value
+ */
+class Map2 {
+    #map = new Map();
+    constructor(source) {
+        if (source) {
+            for (const [k, v] of source.#map) {
+                this.#map.set(k, new Map(v));
+            }
+        }
+    }
+    clear() {
+        this.#map.clear();
+    }
+    delete(key1, key2) {
+        return this.#map.get(key1)?.delete(key2) ?? false;
+    }
+    forEach(callbackfn, thisArg) {
+        this.#map.forEach((value, key1) => {
+            value.forEach((value, key2) => callbackfn.call(thisArg, value, key1, key2, this));
+        });
+    }
+    get(key1, key2) {
+        return this.#map.get(key1)?.get(key2);
+    }
+    getMap() {
+        return this.#map;
+    }
+    getSubMap(key1) {
+        return this.#map.get(key1);
+    }
+    has(key1, key2) {
+        return this.#map.get(key1)?.has(key2) ?? false;
+    }
+    set(key1, key2, value) {
+        if (!this.#map.has(key1)) {
+            this.#map.set(key1, new Map());
+        }
+        this.#map.get(key1).set(key2, value);
+        return this;
+    }
+    get size() {
+        let size = 0;
+        for (const [, m] of this.#map) {
+            size += m.size;
+        }
+        return size;
+    }
+    [Symbol.iterator] = () => {
+        return this.entries();
+    };
+    entries() {
+        const iterator1 = this.#map.entries();
+        let iterator2 = null;
+        let current1;
+        const next = () => {
+            if (iterator2 == null) {
+                current1 = iterator1.next();
+                if (current1.done) {
+                    return { done: true };
+                }
+                iterator2 = current1.value[1].entries();
+            }
+            const current2 = iterator2.next();
+            if (current2.done) {
+                iterator2 = null;
+                return next();
+            }
+            return { value: [current1.value[0], current2.value[0], current2.value[1]], done: false };
+        };
+        return {
+            next,
+            [Symbol.iterator]() {
+                return this;
+            },
+        };
+    }
+}
+
+async function fetchApi(host, action, version, params = {}) {
+    const requestId = crypto.randomUUID();
+    const response = await fetch(new URL('/api', host), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Request-ID': requestId,
+        },
+        body: JSON.stringify({
+            action: action,
+            version: version,
+            params: params,
+        }),
+    });
+    return { requestId: requestId, response: await response.json() };
+}
+
+/**
+ * Map3 holds a key-key-key-value quadruplet using an underlying Map
+ * Any value can be used as either keys or value
+ */
+class Map3 {
+    #map = new Map();
+    constructor(source) {
+        if (source) {
+            for (const [k1, v1] of source.#map) {
+                const m1 = new Map();
+                this.#map.set(k1, m1);
+                for (const [k2, v2] of v1) {
+                    m1.set(k2, new Map(v2));
+                }
+            }
+        }
+    }
+    clear() {
+        this.#map.clear();
+    }
+    delete(key1, key2, key3) {
+        return this.#map.get(key1)?.get(key2)?.delete(key3) ?? false;
+    }
+    forEach(callbackfn, thisArg) {
+        this.#map.forEach((value, key1) => {
+            value.forEach((value, key2) => {
+                value.forEach((value, key3) => {
+                    callbackfn.call(thisArg, value, key1, key2, key3, this);
+                });
+            });
+        });
+    }
+    get(key1, key2, key3) {
+        return this.#map.get(key1)?.get(key2)?.get(key3);
+    }
+    getMap() {
+        return this.#map;
+    }
+    getSubMap(key1) {
+        return this.#map.get(key1);
+    }
+    getSubMap2(key1, key2) {
+        return this.#map.get(key1)?.get(key2);
+    }
+    has(key1, key2, key3) {
+        return this.#map.get(key1)?.get(key2)?.has(key3) ?? false;
+    }
+    set(key1, key2, key3, value) {
+        let k1 = this.#map.get(key1);
+        if (k1 === undefined) {
+            k1 = new Map();
+            this.#map.set(key1, k1);
+        }
+        let k2 = k1.get(key2);
+        if (k2 === undefined) {
+            k2 = new Map();
+            k1.set(key2, k2);
+        }
+        k2.set(key3, value);
+        return this;
+    }
+    get size() {
+        let size = 0;
+        for (const [, m1] of this.#map) {
+            for (const [, m2] of m1) {
+                size += m2.size;
+            }
+        }
+        return size;
+    }
+    [Symbol.iterator] = () => {
+        return this.entries();
+    };
+    entries() {
+        const iterator1 = this.#map.entries();
+        let iterator2 = null;
+        let iterator3 = null;
+        let current1;
+        let current2;
+        const next = () => {
+            if (iterator2 == null) {
+                current1 = iterator1.next();
+                if (current1.done) {
+                    return { done: true };
+                }
+                iterator2 = current1.value[1].entries();
+            }
+            if (iterator3 == null) {
+                current2 = iterator2.next();
+                if (current2.done) {
+                    iterator2 = null;
+                    return next();
+                }
+                iterator3 = current2.value[1].entries();
+            }
+            const current3 = iterator3.next();
+            if (current3.done) {
+                iterator3 = null;
+                return next();
+            }
+            return { value: [current1.value[0], current2.value[0], current3.value[0], current3.value[1]], done: false };
+        };
+        return {
+            next,
+            [Symbol.iterator]() {
+                return this;
+            },
+        };
+    }
+}
+
+/**
+ * Set2 holds a key-key pair using an underlying Set
+ * Any value can be used as either keys
+ */
+class Set2 {
+    #map = new Map();
+    clear() {
+        this.#map.clear();
+    }
+    delete(key1, key2) {
+        return this.#map.get(key1)?.delete(key2) ?? false;
+    }
+    forEach(callbackfn, thisArg) {
+        this.#map.forEach((value, key1) => {
+            value.forEach((key2) => callbackfn.call(thisArg, key1, key2, this));
+        });
+    }
+    getMap() {
+        return this.#map;
+    }
+    getSubSet(key1) {
+        return this.#map.get(key1);
+    }
+    has(key1, key2) {
+        return this.#map.get(key1)?.has(key2) ?? false;
+    }
+    add(key1, key2) {
+        if (!this.#map.has(key1)) {
+            this.#map.set(key1, new Set());
+        }
+        this.#map.get(key1).add(key2);
+        return this;
+    }
+    get size() {
+        let size = 0;
+        for (const [, m] of this.#map) {
+            size += m.size;
+        }
+        return size;
+    }
+    [Symbol.iterator] = () => {
+        const iterator1 = this.#map.entries();
+        let iterator2 = null;
+        let current1;
+        const next = () => {
+            if (iterator2 == null) {
+                current1 = iterator1.next();
+                if (current1.done) {
+                    return { done: true };
+                }
+                iterator2 = current1.value[1].keys();
+            }
+            const current2 = iterator2.next();
+            if (current2.done) {
+                iterator2 = null;
+                return next();
+            }
+            return { value: [current1.value[0], current2.value], done: false };
+        };
+        return {
+            next: next,
+            [Symbol.iterator]() {
+                return this;
+            },
+        };
+    };
+}
+
+class BugReporter {
+    static #eventTarget = new EventTarget();
+    static #dispatched = new Set2();
+    static addEventListener(type, callback, options) {
+        this.#eventTarget.addEventListener(type, callback, options);
+    }
+    static removeEventListener(type, callback, options) {
+        this.#eventTarget.removeEventListener(type, callback, options);
+    }
+    static reportBug(severity, message) {
+        if (this.#dispatched.has(severity, message)) {
+            return;
+        }
+        this.#dispatched.add(severity, message);
+        this.#eventTarget.dispatchEvent(new CustomEvent('report', {
+            detail: {
+                severity,
+                message,
+            },
+        }));
+    }
+}
+
+class Item {
+    data;
+    next = null;
+    constructor(data) {
+        this.data = data;
+    }
+}
+
+/**
+ * Static version of MyEventTarget
+ */
+class StaticEventTarget {
+    static eventTarget = new EventTarget();
+    static addEventListener(type, callback, options) {
+        this.eventTarget.addEventListener(type, callback, options);
+    }
+    static dispatchEvent(event) {
+        return this.eventTarget.dispatchEvent(event);
+    }
+    static removeEventListener(type, callback, options) {
+        this.eventTarget.removeEventListener(type, callback, options);
+    }
+}
+
+/**
+ * Set3 holds a key-key-key tuple using underlying Maps / Set
+ * Any value can be used as either keys
+ */
+class Set3 {
+    #map = new Map();
+    clear() {
+        this.#map.clear();
+    }
+    delete(key1, key2, key3) {
+        return this.#map.get(key1)?.get(key2)?.delete(key3) ?? false;
+    }
+    forEach(callbackfn, thisArg) {
+        this.#map.forEach((value, key1) => {
+            value.forEach((value, key2) => {
+                value.forEach((key3) => {
+                    callbackfn.call(thisArg, key1, key2, key3, this);
+                });
+            });
+        });
+    }
+    getMap() {
+        return this.#map;
+    }
+    getSubSet(key1, key2) {
+        return this.#map.get(key1)?.get(key2);
+    }
+    has(key1, key2, key3) {
+        return this.#map.get(key1)?.get(key2)?.has(key3) ?? false;
+    }
+    add(key1, key2, key3) {
+        let k1 = this.#map.get(key1);
+        if (k1 === undefined) {
+            k1 = new Map();
+            this.#map.set(key1, k1);
+        }
+        let k2 = k1.get(key2);
+        if (k2 === undefined) {
+            k2 = new Set();
+            k1.set(key2, k2);
+        }
+        k2.add(key3);
+        return this;
+    }
+    get size() {
+        let size = 0;
+        for (const [, m] of this.#map) {
+            size += m.size;
+        }
+        return size;
+    }
+    [Symbol.iterator] = () => {
+        return this.entries();
+    };
+    entries() {
+        const iterator1 = this.#map.entries();
+        let iterator2 = null;
+        let iterator3 = null;
+        let current1;
+        let current2;
+        const next = () => {
+            if (iterator2 == null) {
+                current1 = iterator1.next();
+                if (current1.done) {
+                    return { done: true };
+                }
+                iterator2 = current1.value[1].entries();
+            }
+            if (iterator3 == null) {
+                current2 = iterator2.next();
+                if (current2.done) {
+                    iterator2 = null;
+                    return next();
+                }
+                iterator3 = current2.value[1].entries();
+            }
+            const current3 = iterator3.next();
+            if (current3.done) {
+                iterator3 = null;
+                return next();
+            }
+            return { value: [current1.value[0], current2.value[0], current3.value[0]], done: false };
+        };
+        return {
+            next,
+            [Symbol.iterator]() {
+                return this;
+            },
+        };
+    }
+}
+
 async function addTF2Model(parent, path, repository, name) {
     const model = await Source1ModelManager.createInstance(repository ?? 'tf2', path, true);
     if (!model) {
@@ -2059,219 +2475,6 @@ function hasConflict(equipRegions1, equipRegions2) {
     return false;
 }
 
-/**
- * Map2 holds a key-key-value triplet using an underlying Map
- * Any value can be used as either keys or value
- */
-class Map2 {
-    #map = new Map();
-    constructor(source) {
-        if (source) {
-            for (const [k, v] of source.#map) {
-                this.#map.set(k, new Map(v));
-            }
-        }
-    }
-    clear() {
-        this.#map.clear();
-    }
-    delete(key1, key2) {
-        return this.#map.get(key1)?.delete(key2) ?? false;
-    }
-    forEach(callbackfn, thisArg) {
-        this.#map.forEach((value, key1) => {
-            value.forEach((value, key2) => callbackfn.call(thisArg, value, key1, key2, this));
-        });
-    }
-    get(key1, key2) {
-        return this.#map.get(key1)?.get(key2);
-    }
-    getMap() {
-        return this.#map;
-    }
-    getSubMap(key1) {
-        return this.#map.get(key1);
-    }
-    has(key1, key2) {
-        return this.#map.get(key1)?.has(key2) ?? false;
-    }
-    set(key1, key2, value) {
-        if (!this.#map.has(key1)) {
-            this.#map.set(key1, new Map());
-        }
-        this.#map.get(key1).set(key2, value);
-        return this;
-    }
-    get size() {
-        let size = 0;
-        for (const [, m] of this.#map) {
-            size += m.size;
-        }
-        return size;
-    }
-    [Symbol.iterator] = () => {
-        return this.entries();
-    };
-    entries() {
-        const iterator1 = this.#map.entries();
-        let iterator2 = null;
-        let current1;
-        const next = () => {
-            if (iterator2 == null) {
-                current1 = iterator1.next();
-                if (current1.done) {
-                    return { done: true };
-                }
-                iterator2 = current1.value[1].entries();
-            }
-            const current2 = iterator2.next();
-            if (current2.done) {
-                iterator2 = null;
-                return next();
-            }
-            return { value: [current1.value[0], current2.value[0], current2.value[1]], done: false };
-        };
-        return {
-            next,
-            [Symbol.iterator]() {
-                return this;
-            },
-        };
-    }
-}
-
-async function fetchApi(host, action, version, params = {}) {
-    const requestId = crypto.randomUUID();
-    const response = await fetch(new URL('/api', host), {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Request-ID': requestId,
-        },
-        body: JSON.stringify({
-            action: action,
-            version: version,
-            params: params,
-        }),
-    });
-    return { requestId: requestId, response: await response.json() };
-}
-
-/**
- * Set2 holds a key-key pair using an underlying Set
- * Any value can be used as either keys
- */
-class Set2 {
-    #map = new Map();
-    clear() {
-        this.#map.clear();
-    }
-    delete(key1, key2) {
-        return this.#map.get(key1)?.delete(key2) ?? false;
-    }
-    forEach(callbackfn, thisArg) {
-        this.#map.forEach((value, key1) => {
-            value.forEach((key2) => callbackfn.call(thisArg, key1, key2, this));
-        });
-    }
-    getMap() {
-        return this.#map;
-    }
-    getSubSet(key1) {
-        return this.#map.get(key1);
-    }
-    has(key1, key2) {
-        return this.#map.get(key1)?.has(key2) ?? false;
-    }
-    add(key1, key2) {
-        if (!this.#map.has(key1)) {
-            this.#map.set(key1, new Set());
-        }
-        this.#map.get(key1).add(key2);
-        return this;
-    }
-    get size() {
-        let size = 0;
-        for (const [, m] of this.#map) {
-            size += m.size;
-        }
-        return size;
-    }
-    [Symbol.iterator] = () => {
-        const iterator1 = this.#map.entries();
-        let iterator2 = null;
-        let current1;
-        const next = () => {
-            if (iterator2 == null) {
-                current1 = iterator1.next();
-                if (current1.done) {
-                    return { done: true };
-                }
-                iterator2 = current1.value[1].keys();
-            }
-            const current2 = iterator2.next();
-            if (current2.done) {
-                iterator2 = null;
-                return next();
-            }
-            return { value: [current1.value[0], current2.value], done: false };
-        };
-        return {
-            next: next,
-            [Symbol.iterator]() {
-                return this;
-            },
-        };
-    };
-}
-
-class BugReporter {
-    static #eventTarget = new EventTarget();
-    static #dispatched = new Set2();
-    static addEventListener(type, callback, options) {
-        this.#eventTarget.addEventListener(type, callback, options);
-    }
-    static removeEventListener(type, callback, options) {
-        this.#eventTarget.removeEventListener(type, callback, options);
-    }
-    static reportBug(severity, message) {
-        if (this.#dispatched.has(severity, message)) {
-            return;
-        }
-        this.#dispatched.add(severity, message);
-        this.#eventTarget.dispatchEvent(new CustomEvent('report', {
-            detail: {
-                severity,
-                message,
-            },
-        }));
-    }
-}
-
-class Item {
-    data;
-    next = null;
-    constructor(data) {
-        this.data = data;
-    }
-}
-
-/**
- * Static version of MyEventTarget
- */
-class StaticEventTarget {
-    static eventTarget = new EventTarget();
-    static addEventListener(type, callback, options) {
-        this.eventTarget.addEventListener(type, callback, options);
-    }
-    static dispatchEvent(event) {
-        return this.eventTarget.dispatchEvent(event);
-    }
-    static removeEventListener(type, callback, options) {
-        this.eventTarget.removeEventListener(type, callback, options);
-    }
-}
-
 var ItemFilterResult;
 (function (ItemFilterResult) {
     ItemFilterResult[ItemFilterResult["Ok"] = 0] = "Ok";
@@ -2294,7 +2497,7 @@ class Tf2ItemFilter {
     showOneClass = true;
     showAllClass = true;
     doNotFilterPerClass = false;
-    pinned = [];
+    pinned = new Set2();
     paintable;
     warpaintable;
     halloween;
@@ -2319,7 +2522,7 @@ class Tf2ItemFilter {
             return ItemFilterResult.ExcludedFilter;
         }
         if (item.isSfmWorkshop()) {
-            if (this.pinned.indexOf(item.id) > -1) {
+            if (this.pinned.has(item.source, item.id)) {
                 return ItemFilterResult.Ok;
             }
         }
@@ -2484,8 +2687,7 @@ class Tf2ItemFilter {
             return ItemFilterResult.ExcludedFilter;
         }
         if (this.selected) {
-            const itemId = item.id;
-            if (this.pinned.indexOf(itemId) > -1) {
+            if (this.pinned.has(item.source, item.id)) {
                 return ItemFilterResult.Ok;
             }
         }
@@ -2642,12 +2844,16 @@ class Tf2ItemFilter {
 class Tf2ItemTemplate {
     #definition;
     #keywords = new Set();
+    source;
     id;
+    style;
     warpaints = new Map();
     #initWorkshopPromise;
-    constructor(id, definition /*TODO: improve type*/) {
+    constructor(source, id, style, definition /*TODO: improve type*/) {
         this.#definition = definition;
+        this.source = source;
         this.id = id;
+        this.style = style;
     }
     getStyle() {
         return this.#definition.style ?? 0;
@@ -2917,6 +3123,12 @@ class Tf2ItemTemplate {
     addWarpaint(id, weapon, title) {
         this.warpaints.set(id, { weapon, title });
     }
+    async getWorkshopMetadatas() {
+        if (this.isWorkshop()) {
+            return this.#initWorkshopItemMetadatas();
+        }
+        return null;
+    }
     async #initWorkshopItemMetadatas() {
         if (!this.#initWorkshopPromise) {
             this.#initWorkshopPromise = new Promise((resolve) => {
@@ -2930,6 +3142,7 @@ class Tf2ItemTemplate {
                     Repositories.addRepository(new WebRepository(repositoryName, itemRepository + 'game/'));
                     this.#definition.repository = repositoryName;
                     const response = await fetch(new Request(url));
+                    if (!response.ok) ;
                     const json = await response.json();
                     const jsonItem = json?.item;
                     const keys = [
@@ -2960,12 +3173,13 @@ class Tf2ItemTemplate {
                                 }
                             }
                         }
+                        resolve(jsonItem);
                     }
-                    resolve();
+                    resolve(null);
                 })();
             });
         }
-        await this.#initWorkshopPromise;
+        return this.#initWorkshopPromise;
     }
     getWorkshopGameRepository() {
         return `tf2_workshop_${this.#definition.id}_${this.#definition.style}_game`;
@@ -3000,7 +3214,7 @@ class Tf2ItemManager {
     static #currentCharacter = null;
     //static #characterClass: Tf2Class | null = null;
     static #lang = 'english';
-    static #itemTemplates = new Map2(); //TODO: turn into a map3: add source as a key
+    static #itemTemplates = new Map3();
     static #effectTemplates = new Map2();
     static #loadItemsPromise;
     static #initMedalsPromise;
@@ -3046,7 +3260,7 @@ class Tf2ItemManager {
         Tf2LoadoutController.addEventListener('inititems', () => { void this.initItems(); });
         WeaponManager.addEventListener(WeaponManagerEvents.AddWarpaint, event => {
             const detail = event.detail;
-            void this.#addWarpaint(String(detail.p1), String(detail.p2), detail.p3, detail.p4);
+            void this.#addWarpaint('tf2', String(detail.p1), 0 /*TODO: check if a style 0 is OK*/, String(detail.p2), detail.p3, detail.p4);
         });
         // TODO: remove OptionsManagerEvents
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -3074,10 +3288,13 @@ class Tf2ItemManager {
         Tf2LoadoutController.dispatchEvent('filtersupdated');
     }
     static getItems() {
-        return new Map2(this.#itemTemplates);
+        return new Map3(this.#itemTemplates);
     }
-    static getItemTemplate(id, style = 0) {
-        return this.#itemTemplates.get(String(id), style) ?? null;
+    static getItemsBySource(source) {
+        return new Map(this.#itemTemplates.getSubMap(source));
+    }
+    static getItemTemplate(source, id, style) {
+        return this.#itemTemplates.get(source, String(id), style) ?? null;
     }
     static getEffectTemplate(type, id) {
         return this.#effectTemplates.get(type, id) ?? null;
@@ -3099,36 +3316,36 @@ class Tf2ItemManager {
         return null;
     }
     static getFilteredItems(excluded /*TODO: find a better way to do that*/) {
-        const filteredItems = new Map2();
-        const conflictingItems = new Map2();
+        const filteredItems = new Map3();
+        const conflictingItems = new Map3();
         excluded.e = 0;
         const activeItems = new Set;
         if (this.#currentCharacter) {
-            for (const [, item] of this.#currentCharacter.items) {
+            for (const [, , , item] of this.#currentCharacter.items) {
                 activeItems.add(item);
             }
         }
-        for (const [id, style, itemTemplate] of this.#itemTemplates) {
+        for (const [source, id, style, itemTemplate] of this.#itemTemplates) {
             const match = this.#filters.matchFilter(itemTemplate, excluded, this.#currentCharacter?.characterClass ?? null, activeItems);
             if (match == ItemFilterResult.Ok || match == ItemFilterResult.Conflicting) {
-                filteredItems.set(id, style, itemTemplate);
+                filteredItems.set(source, id, style, itemTemplate);
             }
             if (match == ItemFilterResult.Conflicting) {
-                conflictingItems.set(id, style, itemTemplate);
+                conflictingItems.set(source, id, style, itemTemplate);
             }
         }
         return [filteredItems, conflictingItems];
     }
     static getSelectedItems() {
         if (this.#currentCharacter) {
-            const selectedItems = new Set();
-            for (const [id] of this.#currentCharacter.items) {
-                selectedItems.add(id);
+            const selectedItems = new Set3();
+            for (const [source, id, style, item] of this.#currentCharacter.items) {
+                selectedItems.add(source, id, style);
             }
             return selectedItems;
         }
         else {
-            return new Set();
+            return new Set3();
         }
     }
     static getSelectedEffects() {
@@ -3145,19 +3362,19 @@ class Tf2ItemManager {
     }
     static getConflictingItems() {
         if (this.#currentCharacter) {
-            const conflictingItems = new Set();
-            for (const [id1, item1] of this.#currentCharacter.items) {
-                for (const [id2, item2] of this.#currentCharacter.items) {
+            const conflictingItems = new Set3();
+            for (const [source1, id1, style1, item1] of this.#currentCharacter.items) {
+                for (const [source2, id2, style2, item2] of this.#currentCharacter.items) {
                     if (item1 != item2 && item1.isConflicting(item2)) {
-                        conflictingItems.add(id1);
-                        conflictingItems.add(id2);
+                        conflictingItems.add(source1, id1, style1);
+                        conflictingItems.add(source2, id2, style2);
                     }
                 }
             }
             return conflictingItems;
         }
         else {
-            return new Set();
+            return new Set3();
         }
     }
     static initItems() {
@@ -3167,7 +3384,7 @@ class Tf2ItemManager {
                 void fetch(new Request(url)).then((response) => {
                     void response.json().then((json) => {
                         if (json) {
-                            this.#initItems2(json.items);
+                            this.#initItems2('tf2', json.items);
                             this.#initEffects(json.systems);
                             Tf2LoadoutController.dispatchEvent('itemsloaded');
                             Tf2LoadoutController.dispatchEvent('systemsloaded');
@@ -3179,7 +3396,7 @@ class Tf2ItemManager {
         }
         return this.#loadItemsPromise;
     }
-    static #initItems2(itemList, tournamentMedals = false) {
+    static #initItems2(source, itemList, tournamentMedals = false) {
         //this.#systemList = itemList.systems as JSONObject;
         /*
                 let keysSorted = Object.keys(itemList).sort(function (a, b) {
@@ -3204,13 +3421,15 @@ class Tf2ItemManager {
                 }
                 )
                 */
-        for (const itemIndex in itemList) {
+        for (const itemIndexStyle in itemList) {
             //let keywords = '';
-            const itemDefinition = itemList[itemIndex];
+            const itemDefinition = itemList[itemIndexStyle];
             itemDefinition.is_tournament_medal = tournamentMedals;
-            const itemTemplate = new Tf2ItemTemplate(itemIndex, itemDefinition);
+            const [itemIndex, itemStyle] = idToIdStyle(itemIndexStyle);
+            //console.error('initItems2', itemIndex, itemDefinition);
+            const itemTemplate = new Tf2ItemTemplate(source, itemIndex, itemStyle, itemDefinition);
             //item.id = itemIndex;
-            this.#itemTemplates.set(itemIndex, 0 /*TODO: check style*/, itemTemplate);
+            this.#itemTemplates.set(source, itemIndex, itemStyle, itemTemplate);
             const collection = itemTemplate.getCollection();
             if (collection) {
                 if (!itemTemplate.getHide()) {
@@ -3277,7 +3496,15 @@ class Tf2ItemManager {
         OptionsManager.setItem('app.items.pinned', pinned);
     }
     static #setPinned(pinned) {
-        this.#filters.pinned = pinned;
+        this.#filters.pinned.clear();
+        for (const p of pinned) {
+            if (typeof p === 'string') {
+                this.#filters.pinned.add('tf2', p);
+            }
+            else {
+                this.#filters.pinned.add(p[0], p[1]);
+            }
+        }
         Tf2LoadoutController.dispatchEvent('filtersupdated');
     }
     /*
@@ -3334,8 +3561,8 @@ class Tf2ItemManager {
     static #sortByName(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aname = a[2].name.toLowerCase();
-                const bname = b[2].name.toLowerCase();
+                const aname = a[3].name.toLowerCase();
+                const bname = b[3].name.toLowerCase();
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3343,16 +3570,16 @@ class Tf2ItemManager {
     static #sortBySlot(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSlot = a[2].getItemSlot() ?? '';
-                const bSlot = b[2].getItemSlot() ?? '';
+                const aSlot = a[3].getItemSlot() ?? '';
+                const bSlot = b[3].getItemSlot() ?? '';
                 if (aSlot < bSlot) {
                     return -sortingDirection;
                 }
                 if (aSlot > bSlot) {
                     return sortingDirection;
                 }
-                const aname = a[2].name;
-                const bname = b[2].name;
+                const aname = a[3].name;
+                const bname = b[3].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3360,16 +3587,16 @@ class Tf2ItemManager {
     static #sortBySubscriptions(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[2].getSubscriptions() ?? 0;
-                const bSubscription = b[2].getSubscriptions() ?? 0;
+                const aSubscription = a[3].getSubscriptions() ?? 0;
+                const bSubscription = b[3].getSubscriptions() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[2].name;
-                const bname = b[2].name;
+                const aname = a[3].name;
+                const bname = b[3].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3377,16 +3604,16 @@ class Tf2ItemManager {
     static #sortByCreationTime(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[2].getCreated() ?? 0;
-                const bSubscription = b[2].getCreated() ?? 0;
+                const aSubscription = a[3].getCreated() ?? 0;
+                const bSubscription = b[3].getCreated() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[2].name;
-                const bname = b[2].name;
+                const aname = a[3].name;
+                const bname = b[3].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3394,16 +3621,16 @@ class Tf2ItemManager {
     static #sortByLastUpdate(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                const aSubscription = a[2].getUpdated() ?? 0;
-                const bSubscription = b[2].getUpdated() ?? 0;
+                const aSubscription = a[3].getUpdated() ?? 0;
+                const bSubscription = b[3].getUpdated() ?? 0;
                 if (aSubscription < bSubscription) {
                     return -sortingDirection;
                 }
                 if (aSubscription > bSubscription) {
                     return sortingDirection;
                 }
-                const aname = a[2].name;
-                const bname = b[2].name;
+                const aname = a[3].name;
+                const bname = b[3].name;
                 return aname < bname ? -sortingDirection : sortingDirection;
             });
         };
@@ -3425,37 +3652,37 @@ class Tf2ItemManager {
     static #sortByIndex(sortingDirection) {
         this.#itemTemplates[Symbol.iterator] = function* () {
             yield* [...this.entries()].sort((a, b) => {
-                if (a[2].name.toLowerCase().includes('romevision')) {
+                if (a[3].name.toLowerCase().includes('romevision')) {
                     return 1;
                 }
-                if (b[2].name.toLowerCase().includes('romevision')) {
+                if (b[3].name.toLowerCase().includes('romevision')) {
                     return -1;
                 }
-                const aname = a[2].id;
-                const bname = b[2].id;
-                const aId = parseInt(aname, 10);
-                const bId = parseInt(bname, 10);
-                if (aId == bId) {
+                const aId = a[3].id;
+                const bId = b[3].id;
+                const aId2 = parseInt(aId, 10); //TODO: remove this line once we get rid of string ids
+                const bId2 = parseInt(bId, 10); //TODO: remove this line once we get rid of string ids
+                if (aId2 == bId2) {
                     return 0;
                 }
-                return aId < bId ? -sortingDirection : sortingDirection;
+                return aId2 < bId2 ? -sortingDirection : sortingDirection;
             });
         };
     }
     static getCollections() {
         return new Set(this.#itemCollections);
     }
-    static async #addWarpaint(itemId, warpaintId, weaponName, descToken) {
-        let template = this.getItemTemplate(itemId);
+    static async #addWarpaint(source, itemId, style, warpaintId, weaponName, descToken) {
+        let template = this.getItemTemplate(source, itemId, style);
         if (!template) {
             itemId += '~0';
-            template = this.getItemTemplate(itemId);
+            template = this.getItemTemplate(source, itemId, style);
         }
         if (template) {
             if ((Number(itemId) >= FIRST_LEGACY_WARPAINT) && (Number(itemId) <= LAST_LEGACY_WARPAINT)) { //old warpaints
                 const weaponId = await this.#getWeaponByModel(await template.getModel('' /*TODO: set this parameter optional*/) ?? '');
                 if (weaponId !== null) {
-                    await this.#addWarpaint(weaponId, warpaintId, weaponName, descToken);
+                    await this.#addWarpaint(source, weaponId, style, warpaintId, weaponName, descToken);
                     setLegacyWarpaint(Number(itemId), weaponId);
                 }
             }
@@ -3468,7 +3695,7 @@ class Tf2ItemManager {
         }
     }
     static async #getWeaponByModel(path) {
-        for (const [i, , template] of this.#itemTemplates) {
+        for (const [, i, , template] of this.#itemTemplates) {
             if (template.isWarPaintable() && await template.getModel('') == path) {
                 return i;
             }
@@ -3534,8 +3761,8 @@ class Tf2ItemManager {
                     }
                 }
             }
-            const itemTemplate = new Tf2ItemTemplate('w' + item.id, item);
-            this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
+            const itemTemplate = new Tf2ItemTemplate('tf2workshop', item.id, item.style, item);
+            this.#itemTemplates.set('tf2workshop', itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
             //const keywords = '';
             if (item.player_bodygroups) ;
         }
@@ -3598,8 +3825,8 @@ class Tf2ItemManager {
             item.name = item.title;
             item.workshopMetadata = null;
             item.paintable = false;
-            const itemTemplate = new Tf2ItemTemplate(item.id, item);
-            this.#itemTemplates.set(itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
+            const itemTemplate = new Tf2ItemTemplate('sfmworkshop', item.id, 0, item);
+            this.#itemTemplates.set('sfmworkshop', itemTemplate.id, itemTemplate.getStyle(), itemTemplate);
             //const keywords = '';
             if (item.player_bodygroups) ;
         }
@@ -3611,7 +3838,7 @@ class Tf2ItemManager {
                     const response = await fetch(`${TF2_REPOSITORY}generated/items/medals_${this.#lang}.json`);
                     const json = await response.json();
                     if (json) {
-                        this.#initItems2(json.items, true);
+                        this.#initItems2('tf2', json.items, true);
                     }
                     Tf2LoadoutController.dispatchEvent('itemsloaded');
                     resolve();
@@ -3621,6 +3848,14 @@ class Tf2ItemManager {
         await this.#initMedalsPromise;
     }
 }
+/** TODO: remove this function */
+function idToIdStyle(id) {
+    const arr = id.split('~');
+    if (arr.length === 1) {
+        return [Number(id), 0];
+    }
+    return [Number(arr[0]), Number(arr[1])];
+}
 
 let updatePreview = false;
 function setUpdatePreview(update) {
@@ -3628,7 +3863,6 @@ function setUpdatePreview(update) {
 }
 
 class Tf2Item {
-    id;
     #itemTemplate;
     #character;
     #model = null;
@@ -3664,12 +3898,15 @@ class Tf2Item {
     constructor(itemTemplate, character) {
         this.#itemTemplate = itemTemplate;
         this.#character = character;
-        this.id = itemTemplate.id;
-        /*
-        this.#ready = new Promise((resolve, reject) => {
-            this.#readyPromiseResolve = resolve;
-        });
-        */
+    }
+    get source() {
+        return this.#itemTemplate.source;
+    }
+    get id() {
+        return this.#itemTemplate.id;
+    }
+    get style() {
+        return this.#itemTemplate.style;
     }
     getTemplate() {
         return this.#itemTemplate;
@@ -4292,7 +4529,9 @@ class FlyingBird {
 }
 
 class Tf2PresetItem {
-    id = '';
+    source; //TODO: set non optionnal
+    id = 0;
+    style = 0;
     paint;
     warpaintId;
     warpaintWear;
@@ -4570,7 +4809,7 @@ class Tf2Character {
     characterClass;
     name;
     npc;
-    items = new Map();
+    items = new Map3();
     #showBodyParts = new Map();
     #model = null;
     #extraModels = new Set();
@@ -4645,7 +4884,7 @@ class Tf2Character {
     }
     async setTeam(team) {
         this.#team = team;
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             await item.setTeam(team);
         }
         await this.#refreshSkin();
@@ -4699,11 +4938,11 @@ class Tf2Character {
     getTeam() {
         return this.#team;
     }
-    getItemById(itemId) {
-        return this.items.get(itemId);
+    getItemById(source, itemId, style) {
+        return this.items.get(source, itemId, style);
     }
     async toggleItem(template) {
-        const existingItem = this.items.get(template.id);
+        const existingItem = this.items.get(template.source, template.id, template.style);
         if (existingItem) {
             void this.#removeItem(existingItem);
             return [existingItem, false];
@@ -4713,7 +4952,7 @@ class Tf2Character {
         }
     }
     async addItem(template) {
-        const existingItem = this.items.get(template.id);
+        const existingItem = this.items.get(template.source, template.id, template.style);
         if (existingItem) {
             return existingItem;
         }
@@ -4722,7 +4961,7 @@ class Tf2Character {
         }
     }
     async #removeItem(item) {
-        this.items.delete(item.id);
+        this.items.delete(item.source, item.id, item.style);
         if (item == this.#taunt) {
             this.#taunt = null;
             // TODO: play end choreo
@@ -4761,7 +5000,7 @@ class Tf2Character {
     }
     async #addItem(template) {
         const item = new Tf2Item(template, this);
-        this.items.set(template.id, item);
+        this.items.set(template.source, template.id, template.style, item);
         const npc = Tf2CharactersList.get(this.characterClass).name;
         await item.loadModel(npc);
         await this.#ready;
@@ -4773,7 +5012,8 @@ class Tf2Character {
         if (item.isTaunt()) {
             if (this.#taunt) {
                 void this.#taunt.remove();
-                this.items.delete(this.#taunt.id);
+                const taunt = this.#taunt;
+                this.items.delete(taunt.source, taunt.id, taunt.style);
                 if (this.#model) {
                     this.#model.useNewAnimSystem = false;
                     this.#userAnim = '';
@@ -4818,7 +5058,7 @@ class Tf2Character {
         return item;
     }
     updatePaintColor() {
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             item.updatePaintColor();
         }
     }
@@ -4858,7 +5098,7 @@ class Tf2Character {
         for (const classRemovableParts of ClassRemovablePartsOff) {
             this.renderBodyPart(classRemovableParts, false);
         }
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             const playerBodygroups = item.getTemplate().playerBodygroups;
             if (playerBodygroups) {
                 for (bodyGroupIndex in playerBodygroups) {
@@ -4914,7 +5154,7 @@ class Tf2Character {
         if (Tf2Character.autoSelectAnim) {
             void this.#playAnim(pose + '_secondary');
         }
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             const animSlot = item.getTemplate().animSlot;
             const itemSlot = item.getTemplate().getItemSlotPerClass(Tf2CharactersList.get(this.characterClass)?.name ?? 'scout' /*TODO: fix* scout*/);
             if (itemSlot != 'action' && animSlot && animSlot.toLowerCase() != 'building') {
@@ -4962,7 +5202,7 @@ class Tf2Character {
     }
     #processSoul() {
         this.#zombieSkin = false;
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             if (item.getTemplate().name.includes('Voodoo-Cursed')) {
                 this.#zombieSkin = true;
             }
@@ -5033,7 +5273,7 @@ class Tf2Character {
     async #updateFlexes() {
         await this.#ready;
         this.#model?.setFlexes(this.#flexControllers);
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             (await item.getModel())?.setFlexes(this.#flexControllers);
         }
         for (const extraModel of this.#extraModels) {
@@ -5061,7 +5301,7 @@ class Tf2Character {
                 break;
         }
         if (this.characterClass == Tf2Class.Empty) {
-            for (const [, item] of this.items) {
+            for (const [, , , item] of this.items) {
                 const model = await item.getModel();
                 if (model) {
                     model.attachSystem(effect.system, attachment, 0); // TODO: offset
@@ -5206,10 +5446,11 @@ class Tf2Character {
         const npc = Tf2CharactersList.get(this.characterClass).name;
         preset.character = npc;
         preset.decapitationLevel = this.#decapitationLevel;
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             const presetItem = new Tf2PresetItem();
             presetItem.id = item.id;
-            if (presetItem.id.startsWith('w')) {
+            // TODO: remove the bullshit bellow
+            if ((typeof presetItem.id == 'string') && presetItem.id.startsWith('w')) {
                 // Remove leading w
                 presetItem.id = presetItem.id.substring(1);
             }
@@ -5293,10 +5534,12 @@ class Tf2Character {
     }
     async #loadPresetItem(presetItem) {
         let itemId = presetItem.id;
+        let source = 'tf2';
         if (presetItem.isWorkshop) {
-            itemId = 'w' + itemId;
+            //itemId = 'w' + itemId;
+            source = 'tf2workshop';
         }
-        const template = Tf2ItemManager.getItemTemplate(itemId);
+        const template = Tf2ItemManager.getItemTemplate(source, itemId, presetItem.style ?? 0);
         if (!template) {
             return;
         }
@@ -5321,7 +5564,7 @@ class Tf2Character {
         this.removeAllEffects();
     }
     removeAllItems() {
-        for (const [, item] of this.items) {
+        for (const [, , , item] of this.items) {
             void this.#removeItem(item);
         }
     }
@@ -5334,7 +5577,7 @@ class Tf2Character {
     }
     async copy(other) {
         this.removeAll();
-        for (const [, copiedItem] of other.items) {
+        for (const [, , , copiedItem] of other.items) {
             const item = await this.addItem(copiedItem.getTemplate());
             void item.setKillCount(copiedItem.getKillCount());
             void item.showFestivizer(copiedItem.getShowFestivizer());
@@ -5538,10 +5781,10 @@ class Tf2CharacterManager {
     static getCurrentCharacter() {
         return this.#currentCharacter;
     }
-    static setCustomTexture(itemId, customTextureName) {
+    static setCustomTexture(source, itemId, style, customTextureName) {
         const currentCharacter = this.getCurrentCharacter();
         if (currentCharacter) {
-            const item = currentCharacter.getItemById(itemId);
+            const item = currentCharacter.getItemById(source, itemId, style);
             if (item) {
                 item.setCustomTexture(customTextureName);
             }
@@ -5913,4 +6156,4 @@ class Tf2CharacterManager {
     }
 }
 
-export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getSortDirectionAsNumber, getTf2ClassAnimations, getTf2TeamId, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };
+export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getSortDirectionAsNumber, getTf2ClassAnimations, getTf2TeamId, idToIdStyle, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };

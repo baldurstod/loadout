@@ -1,7 +1,9 @@
 import { ChoreographiesManager, Repositories, VcdParser, WebRepository } from 'harmony-3d';
+import { Tf2ItemId } from 'harmony-tf2-utils';
 import { JSONObject } from 'harmony-types';
 import { Tf2CharactersList, Tf2Class } from '../characters/characters';
 import { WORKSHOP_UGC_URL } from '../constants';
+import { Tf2ItemSource } from '../controller';
 
 type Warpaint = {
 	weapon: string,
@@ -16,13 +18,17 @@ export type AttachedParticlesystem = {
 export class Tf2ItemTemplate {
 	#definition: JSONObject/*TODO: improve type*/;
 	#keywords = new Set<string>();
-	readonly id: string;
+	readonly source: Tf2ItemSource;
+	readonly id: Tf2ItemId;
+	readonly style: number;
 	readonly warpaints = new Map<string, Warpaint>();
-	#initWorkshopPromise?: Promise<void>;
+	#initWorkshopPromise?: Promise<JSONObject | null>;
 
-	constructor(id: string, definition: JSONObject/*TODO: improve type*/) {
+	constructor(source: Tf2ItemSource, id: Tf2ItemId, style: number, definition: JSONObject/*TODO: improve type*/) {
 		this.#definition = definition;
+		this.source = source;
 		this.id = id;
+		this.style = style;
 	}
 
 	getStyle(): number {
@@ -360,9 +366,16 @@ export class Tf2ItemTemplate {
 		this.warpaints.set(id, { weapon, title });
 	}
 
-	async #initWorkshopItemMetadatas(): Promise<void> {
+	async getWorkshopMetadatas(): Promise<JSONObject | null> {
+		if (this.isWorkshop()) {
+			return this.#initWorkshopItemMetadatas();
+		}
+		return null
+	}
+
+	async #initWorkshopItemMetadatas(): Promise<JSONObject | null> {
 		if (!this.#initWorkshopPromise) {
-			this.#initWorkshopPromise = new Promise<void>((resolve): void => {
+			this.#initWorkshopPromise = new Promise<JSONObject | null>((resolve): void => {
 				void (async (): Promise<void> => {
 
 					const itemId = this.#definition.id as string;
@@ -377,6 +390,9 @@ export class Tf2ItemTemplate {
 					this.#definition.repository = repositoryName;
 
 					const response = await fetch(new Request(url));
+					if (!response.ok) {
+
+					}
 					const json = await response.json() as JSONObject;
 					const jsonItem = json?.item as JSONObject;
 					const keys = [
@@ -408,13 +424,13 @@ export class Tf2ItemTemplate {
 								}
 							}
 						}
+						resolve(jsonItem);
 					}
-
-					resolve();
+					resolve(null);
 				})()
 			});
 		}
-		await this.#initWorkshopPromise;
+		return this.#initWorkshopPromise;
 	}
 
 	getWorkshopGameRepository(): string {

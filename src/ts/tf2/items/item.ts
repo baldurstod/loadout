@@ -1,10 +1,12 @@
 import { vec3, vec4 } from 'gl-matrix';
 import { Material, Source1MaterialManager, Source1ModelInstance, Source1ParticleControler, Source1ParticleSystem } from 'harmony-3d';
 import { WeaponManager } from 'harmony-3d-utils';
+import { Tf2ItemId } from 'harmony-tf2-utils';
 import { JSONObject } from 'harmony-types';
 import { addTF2Model } from '../addtf2model';
 import { Ragdoll, Tf2Character } from '../characters/character';
 import { MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED } from '../constants';
+import { Tf2ItemSource } from '../controller';
 import { COMMUNITY_SPARKLE_EFFECT, weaponEffects } from '../effects/effect';
 import { Tf2EffectType } from '../effects/effecttemplate';
 import { getTf2TeamId, Tf2Team } from '../enums';
@@ -18,8 +20,7 @@ import { Tf2ItemTemplate } from './itemtemplate';
 import { updatePreview } from './updatepreview';
 
 export class Tf2Item {
-	readonly id: string;
-	#itemTemplate: Tf2ItemTemplate;
+	readonly #itemTemplate: Tf2ItemTemplate;
 	#character: Tf2Character;
 	#model: Source1ModelInstance | null = null;
 	#modelBlu: Source1ModelInstance | null = null;
@@ -56,12 +57,18 @@ export class Tf2Item {
 	constructor(itemTemplate: Tf2ItemTemplate, character: Tf2Character) {
 		this.#itemTemplate = itemTemplate;
 		this.#character = character;
-		this.id = itemTemplate.id;
-		/*
-		this.#ready = new Promise((resolve, reject) => {
-			this.#readyPromiseResolve = resolve;
-		});
-		*/
+	}
+
+	get source(): Tf2ItemSource {
+		return this.#itemTemplate.source;
+	}
+
+	get id(): Tf2ItemId {
+		return this.#itemTemplate.id;
+	}
+
+	get style(): number {
+		return this.#itemTemplate.style;
 	}
 
 	getTemplate(): Tf2ItemTemplate {

@@ -2,13 +2,15 @@ import { Camera } from 'harmony-3d';
 import { Entity } from 'harmony-3d';
 import { JSONObject } from 'harmony-types';
 import { JSONValue } from 'harmony-types';
-import { Map2 } from 'harmony-utils';
+import { Map3 } from 'harmony-utils';
 import positionJSON from '../../../json/slotsposition.json';
 import { quat } from 'gl-matrix';
 import { Scene } from 'harmony-3d';
+import { Set3 } from 'harmony-utils';
 import { Source1ModelInstance } from 'harmony-3d';
 import { Source1ParticleSystem } from 'harmony-3d';
 import { Source2ModelInstance } from 'harmony-3d';
+import { Tf2ItemId } from 'harmony-tf2-utils';
 import { uint } from 'harmony-types';
 import { vec3 } from 'gl-matrix';
 import { vec4 } from 'gl-matrix';
@@ -305,6 +307,9 @@ export declare function getTf2ClassAnimations(tf2Class: Tf2Class): ClassAnimatio
 
 export declare function getTf2TeamId(team: Tf2Team): 0 | 1;
 
+/** TODO: remove this function */
+export declare function idToIdStyle(id: string): [number, number];
+
 export declare enum ItemFilterAttribute {
     Id = 0,
     Name = 1,
@@ -512,7 +517,7 @@ export declare class Tf2Character {
     readonly characterClass: Tf2Class;
     readonly name: string;
     readonly npc: string;
-    readonly items: Map<string, Tf2Item>;
+    readonly items: Map3<Tf2ItemSource, Tf2ItemId, number, Tf2Item>;
     readonly effects: Set<Tf2Effect>;
     static autoSelectAnim: boolean;
     constructor(characterClass: Tf2Class);
@@ -522,7 +527,7 @@ export declare class Tf2Character {
     setVisible(visble: boolean): void;
     setTeam(team: Tf2Team): Promise<void>;
     getTeam(): Tf2Team;
-    getItemById(itemId: string): Tf2Item | undefined;
+    getItemById(source: Tf2ItemSource, itemId: Tf2ItemId, style: number): Tf2Item | undefined;
     toggleItem(template: Tf2ItemTemplate): Promise<[Tf2Item, boolean]>;
     addItem(template: Tf2ItemTemplate): Promise<Tf2Item>;
     updatePaintColor(): void;
@@ -565,7 +570,7 @@ export declare class Tf2CharacterManager {
     static setTeam(team: Tf2Team): Promise<void>;
     static getTeam(): Tf2Team;
     static getCurrentCharacter(): Tf2Character | null;
-    static setCustomTexture(itemId: string, customTextureName: string): void;
+    static setCustomTexture(source: Tf2ItemSource, itemId: Tf2ItemId, style: number, customTextureName: string): void;
     static useDisposition(name: string | number): void;
     static setupMeetTheTeam(scene: Scene): Promise<void>;
     static getAnimList(): ClassAnimations | null;
@@ -660,9 +665,11 @@ export declare enum Tf2EffectType {
 
 export declare class Tf2Item {
     #private;
-    readonly id: string;
     changeTextureSize?: number;
     constructor(itemTemplate: Tf2ItemTemplate, character: Tf2Character);
+    get source(): Tf2ItemSource;
+    get id(): Tf2ItemId;
+    get style(): number;
     getTemplate(): Tf2ItemTemplate;
     setTeam(team: Tf2Team): Promise<void>;
     getEquipRegions(): string[];
@@ -715,17 +722,18 @@ export declare class Tf2ItemManager {
     static workshopUrl: string;
     static setCurrentCharacter(character: Tf2Character): void;
     static setLang(lang: string): void;
-    static getItems(): Map2<string, number, Tf2ItemTemplate>;
-    static getItemTemplate(id: string | number, style?: number): Tf2ItemTemplate | null;
+    static getItems(): Map3<string, Tf2ItemId, number, Tf2ItemTemplate>;
+    static getItemsBySource(source: Tf2ItemSource): Map<Tf2ItemId, Map<number, Tf2ItemTemplate | undefined>>;
+    static getItemTemplate(source: Tf2ItemSource, id: Tf2ItemId, style: number): Tf2ItemTemplate | null;
     static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null;
     static getEffectTemplateById(id: number): [Tf2EffectType, Tf2EffectTemplate] | null;
     static getEffectTemplateBySystem(system: string): [Tf2EffectType, number, Tf2EffectTemplate] | null;
     static getFilteredItems(excluded: {
         e: number;
-    }): [Map2<string, number, Tf2ItemTemplate>, Map2<string, number, Tf2ItemTemplate>];
-    static getSelectedItems(): Set<string>;
+    }): [Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>];
+    static getSelectedItems(): Set3<Tf2ItemSource, Tf2ItemId, number>;
     static getSelectedEffects(): Set<Tf2Effect>;
-    static getConflictingItems(): Set<string>;
+    static getConflictingItems(): Set3<Tf2ItemSource, Tf2ItemId, number>;
     static initItems(): Promise<void>;
     static getEffects(type: Tf2EffectType): Map<number, Tf2EffectTemplate>;
     static getCollections(): Set<string>;
@@ -747,9 +755,11 @@ export declare type Tf2ItemSource = 'tf2' | 'tf2workshop' | 'sfmworkshop';
 
 export declare class Tf2ItemTemplate {
     #private;
-    readonly id: string;
+    readonly source: Tf2ItemSource;
+    readonly id: Tf2ItemId;
+    readonly style: number;
     readonly warpaints: Map<string, Warpaint>;
-    constructor(id: string, definition: JSONObject);
+    constructor(source: Tf2ItemSource, id: Tf2ItemId, style: number, definition: JSONObject);
     getStyle(): number;
     get name(): string;
     get realName(): string;
@@ -809,6 +819,7 @@ export declare class Tf2ItemTemplate {
     isTaunt(): boolean;
     getPaintkitProtoDefIndex(): string | null;
     addWarpaint(id: string, weapon: string, title: string): void;
+    getWorkshopMetadatas(): Promise<JSONObject | null>;
     getWorkshopGameRepository(): string;
     getWorkshopRepository(): string;
 }
@@ -900,7 +911,9 @@ export declare enum Tf2PresetEffectType {
 }
 
 export declare class Tf2PresetItem {
-    id: string;
+    source?: Tf2ItemSource;
+    id: Tf2ItemId;
+    style?: number;
     paint?: number;
     warpaintId?: number;
     warpaintWear?: number;
