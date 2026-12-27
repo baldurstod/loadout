@@ -93,7 +93,7 @@ export class Tf2ItemManager {
 
 		// TODO: remove OptionsManagerEvents
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-		OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned((event as CustomEvent).detail.value as string[]));
+		OptionsManagerEvents.addEventListener('app.items.pinned', event => this.#setPinned((event as CustomEvent).detail.value as JSONObject));
 
 		OptionsManagerEvents.addEventListener('app.items.filter.sfm.*', () => {
 			//this.#updateSfmFilter();
@@ -251,31 +251,6 @@ export class Tf2ItemManager {
 	}
 
 	static #initItems2(source: Tf2ItemSource, itemList: JSONObject, tournamentMedals = false): void {
-		//this.#systemList = itemList.systems as JSONObject;
-		/*
-				let keysSorted = Object.keys(itemList).sort(function (a, b) {
-					let aa = a.split('~');
-					let bb = b.split('~');
-					let aaa = Number(aa[0]);
-					let bbb = Number(bb[0]);
-					if (aaa > bbb) {
-						return 1;
-					} else if (aaa < bbb) {
-						return -1;
-					} else {
-						aaa = Number(aa[1]);
-						bbb = Number(bb[1]);
-						if (aaa > bbb) {
-							return 1;
-						} else if (aaa < bbb) {
-							return -1;
-						}
-						return 0;
-					}
-				}
-				)
-				*/
-
 		for (const itemIndexStyle in itemList) {
 			//let keywords = '';
 			const itemDefinition = itemList[itemIndexStyle] as JSONObject;
@@ -357,26 +332,36 @@ export class Tf2ItemManager {
 	}
 
 	static #pinItem(item: Tf2ItemTemplate, isPinned: boolean): void {
-		const pinned: Tf2ItemId[] = OptionsManager.getItem('app.items.pinned') as Tf2ItemId[] ?? [];
-		const index = pinned.indexOf(item.id);
+		const pinned: JSONObject = OptionsManager.getItem('app.items.pinned') as JSONObject ?? {};
+
+		let source = pinned[item.source] as number[];
+
+		if (!source) {
+			source = [];
+			pinned[item.source] = source;
+		}
+
+		const index = source.indexOf(item.id);
 		if (isPinned) {
 			if (index == -1) {
-				pinned.push(item.id);
+				source.push(item.id);
 			}
 		} else {
-			pinned.splice(index, 1);
+			source.splice(index, 1);
 		}
 
 		OptionsManager.setItem('app.items.pinned', pinned);
 	}
 
-	static #setPinned(pinned: (string | [string, number])[]): void {
+	static #setPinned(pinned: JSONObject): void {
+		if (Array.isArray(pinned)) {
+			return;
+		}
+		console.info(pinned);
 		this.#filters.pinned.clear();
-		for (const p of pinned) {
-			if (typeof p === 'string') {
-				this.#filters.pinned.add('tf2', Number(p));
-			} else {
-				this.#filters.pinned.add(p[0] as Tf2ItemSource, p[1]);
+		for (const source in pinned) {
+			for (const id of pinned[source] as number[]) {
+				this.#filters.pinned.add(source as Tf2ItemSource, id);
 			}
 		}
 		Tf2LoadoutController.dispatchEvent('filtersupdated');

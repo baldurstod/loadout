@@ -3402,30 +3402,6 @@ class Tf2ItemManager {
         return this.#loadItemsPromise;
     }
     static #initItems2(source, itemList, tournamentMedals = false) {
-        //this.#systemList = itemList.systems as JSONObject;
-        /*
-                let keysSorted = Object.keys(itemList).sort(function (a, b) {
-                    let aa = a.split('~');
-                    let bb = b.split('~');
-                    let aaa = Number(aa[0]);
-                    let bbb = Number(bb[0]);
-                    if (aaa > bbb) {
-                        return 1;
-                    } else if (aaa < bbb) {
-                        return -1;
-                    } else {
-                        aaa = Number(aa[1]);
-                        bbb = Number(bb[1]);
-                        if (aaa > bbb) {
-                            return 1;
-                        } else if (aaa < bbb) {
-                            return -1;
-                        }
-                        return 0;
-                    }
-                }
-                )
-                */
         for (const itemIndexStyle in itemList) {
             //let keywords = '';
             const itemDefinition = itemList[itemIndexStyle];
@@ -3488,26 +3464,32 @@ class Tf2ItemManager {
         return new Map(this.#effectTemplates.getSubMap(type));
     }
     static #pinItem(item, isPinned) {
-        const pinned = OptionsManager.getItem('app.items.pinned') ?? [];
-        const index = pinned.indexOf(item.id);
+        const pinned = OptionsManager.getItem('app.items.pinned') ?? {};
+        let source = pinned[item.source];
+        if (!source) {
+            source = [];
+            pinned[item.source] = source;
+        }
+        const index = source.indexOf(item.id);
         if (isPinned) {
             if (index == -1) {
-                pinned.push(item.id);
+                source.push(item.id);
             }
         }
         else {
-            pinned.splice(index, 1);
+            source.splice(index, 1);
         }
         OptionsManager.setItem('app.items.pinned', pinned);
     }
     static #setPinned(pinned) {
+        if (Array.isArray(pinned)) {
+            return;
+        }
+        console.info(pinned);
         this.#filters.pinned.clear();
-        for (const p of pinned) {
-            if (typeof p === 'string') {
-                this.#filters.pinned.add('tf2', Number(p));
-            }
-            else {
-                this.#filters.pinned.add(p[0], p[1]);
+        for (const source in pinned) {
+            for (const id of pinned[source]) {
+                this.#filters.pinned.add(source, id);
             }
         }
         Tf2LoadoutController.dispatchEvent('filtersupdated');
@@ -5548,7 +5530,6 @@ class Tf2Character {
         let itemId = presetItem.id;
         let source = 'tf2';
         if (presetItem.isWorkshop) {
-            //itemId = 'w' + itemId;
             source = 'tf2workshop';
         }
         const template = Tf2ItemManager.getItemTemplate(source, itemId, presetItem.style ?? 0);

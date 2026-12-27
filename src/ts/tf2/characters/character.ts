@@ -877,7 +877,6 @@ export class Tf2Character {
 		let source: Tf2ItemSource = 'tf2';
 
 		if (presetItem.isWorkshop) {
-			//itemId = 'w' + itemId;
 			source = 'tf2workshop';
 		}
 
