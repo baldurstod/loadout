@@ -22,6 +22,7 @@ export * from './ts/tf2/effects/effect';
 export * from './ts/tf2/effects/effecttemplate';
 export * from './ts/tf2/enums';
 export * from './ts/tf2/items/item';
+export * from './ts/tf2/items/itemfilter';
 export * from './ts/tf2/items/itemmanager';
 export * from './ts/tf2/items/itemtemplate';
 export * from './ts/tf2/items/updatepreview';

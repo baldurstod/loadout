@@ -1,6 +1,6 @@
 import { Tf2ItemId } from 'harmony-tf2-utils';
 import { Set2 } from 'harmony-utils';
-import { Tf2CharactersList, Tf2Class } from '../characters/characters';
+import { Tf2CharactersList, Tf2Class, Tf2Classes } from '../characters/characters';
 import { ItemFilterAttribute, Tf2ItemSource } from '../controller';
 import { hasConflict } from './hasconflict';
 import { Tf2Item } from './item';
@@ -37,8 +37,15 @@ export class Tf2ItemFilter {
 	displayCosmetics = false;
 	displayTaunts = false;
 	collection?: string;
+	readonly classes = new Set<Tf2Classes>();
+	// Filter out all items
+	rejectAll = false;
 
 	matchFilter(item: Tf2ItemTemplate, excludedItems: { e: number }, characterClass: Tf2Class | null, activeItems: Set<Tf2Item>): ItemFilterResult {
+		if (this.rejectAll) {
+			return ItemFilterResult.ExcludedFilter;
+		}
+
 		let ret = false;
 		let highlightConflict = false;
 		let isWeapon = false;
@@ -79,6 +86,13 @@ export class Tf2ItemFilter {
 
 		if (!item.isSfmWorkshop() && !this.doNotFilterPerClass && characterClass !== null && characterClass !== Tf2Class.None && characterClass !== Tf2Class.Empty && characterClass !== Tf2Class.CompareWarpaints && !item.isUsedByClass(characterClass)) {
 			return ItemFilterResult.ExcludedClass;
+		}
+
+		if (this.classes.size) {
+			// If classes is provided, check if the item has at least all the classes required
+			if (!this.classes.isSubsetOf(item.getUsedByClasses())) {
+				return ItemFilterResult.ExcludedClass;
+			}
 		}
 
 		if (this.id !== undefined && this.id != 0) {
@@ -335,7 +349,7 @@ export class Tf2ItemFilter {
 		return ItemFilterResult.Ok;
 	}
 
-	setAttribute(attribute: ItemFilterAttribute, value: number | boolean | string | undefined): void {
+	setAttribute(attribute: ItemFilterAttribute, value: number | boolean | string | undefined /*| Set<Tf2Classes>*/): void {
 		switch (attribute) {
 			case ItemFilterAttribute.Id:
 				if (value === undefined) {
@@ -404,6 +418,14 @@ export class Tf2ItemFilter {
 			case ItemFilterAttribute.Collection:
 				this.collection = value as string;
 				break;
+			/*
+		case ItemFilterAttribute.Classes:
+			this.classes.clear();
+			for (const c of value as Set<Tf2Classes>) {
+				this.classes.add(c);
+			}
+			break;
+			*/
 			default:
 				throw new Error('unknown attribute ' + String(attribute));
 		}

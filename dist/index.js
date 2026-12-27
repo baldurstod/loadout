@@ -2506,7 +2506,13 @@ class Tf2ItemFilter {
     displayCosmetics = false;
     displayTaunts = false;
     collection;
+    classes = new Set();
+    // Filter out all items
+    rejectAll = false;
     matchFilter(item, excludedItems, characterClass, activeItems) {
+        if (this.rejectAll) {
+            return ItemFilterResult.ExcludedFilter;
+        }
         let ret = false;
         let highlightConflict = false;
         let isWeapon = false;
@@ -2542,6 +2548,12 @@ class Tf2ItemFilter {
         }
         if (!item.isSfmWorkshop() && !this.doNotFilterPerClass && characterClass !== null && characterClass !== Tf2Class.None && characterClass !== Tf2Class.Empty && characterClass !== Tf2Class.CompareWarpaints && !item.isUsedByClass(characterClass)) {
             return ItemFilterResult.ExcludedClass;
+        }
+        if (this.classes.size) {
+            // If classes is provided, check if the item has at least all the classes required
+            if (!this.classes.isSubsetOf(item.getUsedByClasses())) {
+                return ItemFilterResult.ExcludedClass;
+            }
         }
         if (this.id !== undefined && this.id != 0) {
             if (this.id != item.id) {
@@ -2770,7 +2782,7 @@ class Tf2ItemFilter {
         }
         return ItemFilterResult.Ok;
     }
-    setAttribute(attribute, value) {
+    setAttribute(attribute, value /*| Set<Tf2Classes>*/) {
         switch (attribute) {
             case ItemFilterAttribute.Id:
                 if (value === undefined) {
@@ -2840,6 +2852,14 @@ class Tf2ItemFilter {
             case ItemFilterAttribute.Collection:
                 this.collection = value;
                 break;
+            /*
+        case ItemFilterAttribute.Classes:
+            this.classes.clear();
+            for (const c of value as Set<Tf2Classes>) {
+                this.classes.add(c);
+            }
+            break;
+            */
             default:
                 throw new Error('unknown attribute ' + String(attribute));
         }
@@ -3320,18 +3340,22 @@ class Tf2ItemManager {
         }
         return null;
     }
-    static getFilteredItems(excluded /*TODO: find a better way to do that*/) {
+    static getFilteredItems(filter) {
         const filteredItems = new Map3();
         const conflictingItems = new Map3();
-        excluded.e = 0;
+        const excluded = { e: 0 };
         const activeItems = new Set;
-        if (this.#currentCharacter) {
+        if (this.#currentCharacter && !filter) {
             for (const [, , , item] of this.#currentCharacter.items) {
                 activeItems.add(item);
             }
         }
+        let characterClass = this.#currentCharacter?.characterClass ?? null;
+        if (filter) {
+            characterClass = null;
+        }
         for (const [source, id, style, itemTemplate] of this.#itemTemplates) {
-            const match = this.#filters.matchFilter(itemTemplate, excluded, this.#currentCharacter?.characterClass ?? null, activeItems);
+            const match = (filter ?? this.#filters).matchFilter(itemTemplate, excluded, characterClass, activeItems);
             if (match == ItemFilterResult.Ok || match == ItemFilterResult.Conflicting) {
                 filteredItems.set(source, id, style, itemTemplate);
             }
@@ -3339,7 +3363,7 @@ class Tf2ItemManager {
                 conflictingItems.set(source, id, style, itemTemplate);
             }
         }
-        return [filteredItems, conflictingItems];
+        return [filteredItems, conflictingItems, excluded.e];
     }
     static getSelectedItems() {
         if (this.#currentCharacter) {
@@ -3485,7 +3509,6 @@ class Tf2ItemManager {
         if (Array.isArray(pinned)) {
             return;
         }
-        console.info(pinned);
         this.#filters.pinned.clear();
         for (const source in pinned) {
             for (const id of pinned[source]) {
@@ -6149,4 +6172,4 @@ class Tf2CharacterManager {
     }
 }
 
-export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getSortDirectionAsNumber, getTf2ClassAnimations, getTf2TeamId, idToIdStyle, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };
+export { COIN_SPIN_EFFECT, COMMUNITY_SPARKLE_EFFECT, CameraType, CharacterSlot, ClassRemovablePartsOff, DEFAULT_ACTIVITY, Dota2AssetModifier, Dota2Hero, Dota2HeroTemplate, Dota2HeroTemplates, Dota2Item, Dota2ItemManager, Dota2ItemTemplate, Dota2ItemTemplates, Dota2LoadoutController, Dota2Units, EFFECTS_BLU, EFFECTS_RED, ENTITY_FLYING_BIRD_SPEED_MAX, ENTITY_FLYING_BIRD_SPEED_MIN, FIRST_LEGACY_WARPAINT, ItemFilterAttribute, ItemFilterResult, Killstreak, KillstreakColor, LAST_LEGACY_WARPAINT, MATERIAL_GOLD_RAGDOLL, MATERIAL_ICE_RAGDOLL, MATERIAL_INVULN_BLU, MATERIAL_INVULN_RED, MEDIC_RELEASE_DOVE_COUNT, Paint, Paints, STEAM_PROFILE_URL, STEAM_WORKSHOP_URL, SfmSortField, TF2_CASUAL_BADGE, TF2_COMPETITIVE_STAGE, TF2_DOVE_MODEL, TF2_REPOSITORY, TF2_TOOLBOX_MODEL, Tf2Character, Tf2CharacterManager, Tf2CharacterToClass, Tf2CharactersList, Tf2Class, Tf2Effect, Tf2EffectTemplate, Tf2EffectType, Tf2Item, Tf2ItemFilter, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController, Tf2Preset, Tf2PresetEffect, Tf2PresetEffectType, Tf2PresetItem, Tf2Presets, UNUSUALS_IMAGES_DIR, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_UGC_URL, WORKSHOP_URL, colorToCss, colorToVec3, colorToVec4, getKillstreak, getKillstreakColor, getPaint, getPaintByTint, getPersonaId, getSortDirectionAsNumber, getTf2ClassAnimations, getTf2TeamId, idToIdStyle, killstreakList, npcToClass, paintList, positionJSON, randomProperty, setUpdatePreview, updatePreview, weaponEffects };

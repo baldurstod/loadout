@@ -48,7 +48,9 @@ export enum Tf2Class {
 	CompareWarpaints = 1003,
 }
 
-export const Tf2CharacterToClass: Record<string, Tf2Class> = {
+export type Tf2Classes = 'sniper' | 'pyro' | 'spy' | 'scout' | 'soldier' | 'demoman' | 'engineer' | 'medic' | 'heavy';
+
+export const Tf2CharacterToClass: Record<Tf2Classes, Tf2Class> = {
 	'sniper': Tf2Class.Sniper,
 	'pyro': Tf2Class.Pyro,
 	'spy': Tf2Class.Spy,

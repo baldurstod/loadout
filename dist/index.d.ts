@@ -6,6 +6,7 @@ import { Map3 } from 'harmony-utils';
 import positionJSON from '../../../json/slotsposition.json';
 import { quat } from 'gl-matrix';
 import { Scene } from 'harmony-3d';
+import { Set2 } from 'harmony-utils';
 import { Set3 } from 'harmony-utils';
 import { Source1ModelInstance } from 'harmony-3d';
 import { Source1ParticleSystem } from 'harmony-3d';
@@ -334,6 +335,14 @@ export declare enum ItemFilterAttribute {
     Collection = 20
 }
 
+export declare enum ItemFilterResult {
+    Ok = 0,
+    ExcludedClass = 1,
+    ExcludedTag = 2,
+    ExcludedFilter = 3,
+    Conflicting = 4
+}
+
 export declare type ItemPinned = {
     item: Tf2ItemTemplate;
     pinned: boolean;
@@ -595,7 +604,7 @@ export declare type Tf2CharactersType = {
     npc: string;
 };
 
-export declare const Tf2CharacterToClass: Record<string, Tf2Class>;
+export declare const Tf2CharacterToClass: Record<Tf2Classes, Tf2Class>;
 
 export declare enum Tf2Class {
     Scout = 0,
@@ -630,6 +639,8 @@ export declare enum Tf2Class {
     Empty = 1002,
     CompareWarpaints = 1003
 }
+
+export declare type Tf2Classes = 'sniper' | 'pyro' | 'spy' | 'scout' | 'soldier' | 'demoman' | 'engineer' | 'medic' | 'heavy';
 
 export declare class Tf2Effect {
     readonly template: Tf2EffectTemplate;
@@ -717,6 +728,37 @@ export declare class Tf2Item {
     getAllModels(): AsyncGenerator<Source1ModelInstance, void, unknown>;
 }
 
+export declare class Tf2ItemFilter {
+    id?: Tf2ItemId;
+    name?: string;
+    selected: boolean;
+    workshop: boolean;
+    sfmWorkshop: boolean;
+    sfmUniverse: string;
+    sfmModels: string;
+    hideConflict?: boolean;
+    tournamentMedals: boolean;
+    showMultiClass: boolean;
+    showOneClass: boolean;
+    showAllClass: boolean;
+    doNotFilterPerClass: boolean;
+    readonly pinned: Set2<Tf2ItemSource, number>;
+    paintable?: boolean;
+    warpaintable?: boolean;
+    halloween?: boolean;
+    displayMedals: boolean;
+    displayWeapons: boolean;
+    displayCosmetics: boolean;
+    displayTaunts: boolean;
+    collection?: string;
+    readonly classes: Set<Tf2Classes>;
+    rejectAll: boolean;
+    matchFilter(item: Tf2ItemTemplate, excludedItems: {
+        e: number;
+    }, characterClass: Tf2Class | null, activeItems: Set<Tf2Item>): ItemFilterResult;
+    setAttribute(attribute: ItemFilterAttribute, value: number | boolean | string | undefined): void;
+}
+
 export declare class Tf2ItemManager {
     #private;
     static workshopUrl: string;
@@ -728,9 +770,7 @@ export declare class Tf2ItemManager {
     static getEffectTemplate(type: Tf2EffectType, id: number): Tf2EffectTemplate | null;
     static getEffectTemplateById(id: number): [Tf2EffectType, Tf2EffectTemplate] | null;
     static getEffectTemplateBySystem(system: string): [Tf2EffectType, number, Tf2EffectTemplate] | null;
-    static getFilteredItems(excluded: {
-        e: number;
-    }): [Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>];
+    static getFilteredItems(filter?: Tf2ItemFilter): [Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, number];
     static getSelectedItems(): Set3<Tf2ItemSource, Tf2ItemId, number>;
     static getSelectedEffects(): Set<Tf2Effect>;
     static getConflictingItems(): Set3<Tf2ItemSource, Tf2ItemId, number>;

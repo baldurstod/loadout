@@ -5,6 +5,7 @@ import { JSONObject } from 'harmony-types';
 import { fetchApi, Map2, Map3, Map3Iterator, Set3 } from 'harmony-utils';
 import { getSortDirectionAsNumber, SortDirection, SortField } from '../../common';
 import { Tf2Character } from '../characters/character';
+import { Tf2Class } from '../characters/characters';
 import { FIRST_LEGACY_WARPAINT, LAST_LEGACY_WARPAINT, TF2_REPOSITORY, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from '../constants';
 import { ItemFilterAttribute, SetItemFilter, Tf2ItemSource, Tf2LoadoutController } from '../controller';
 import { Tf2Effect } from '../effects/effect';
@@ -157,21 +158,26 @@ export class Tf2ItemManager {
 		return null;
 	}
 
-	static getFilteredItems(excluded: { e: number }/*TODO: find a better way to do that*/): [Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>] {
+	static getFilteredItems(filter?: Tf2ItemFilter): [Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>, number] {
 		const filteredItems = new Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>();
 		const conflictingItems = new Map3<Tf2ItemSource, Tf2ItemId, number, Tf2ItemTemplate>();
-		excluded.e = 0;
+		const excluded = { e: 0 };
 
 		const activeItems = new Set<Tf2Item>;
 
-		if (this.#currentCharacter) {
+		if (this.#currentCharacter && !filter) {
 			for (const [, , , item] of this.#currentCharacter.items) {
 				activeItems.add(item);
 			}
 		}
 
+		let characterClass: Tf2Class | null = this.#currentCharacter?.characterClass ?? null;
+		if (filter) {
+			characterClass = null;
+		}
+
 		for (const [source, id, style, itemTemplate] of this.#itemTemplates) {
-			const match = this.#filters.matchFilter(itemTemplate, excluded, this.#currentCharacter?.characterClass ?? null, activeItems)
+			const match = (filter ?? this.#filters).matchFilter(itemTemplate, excluded, characterClass, activeItems)
 			if (match == ItemFilterResult.Ok || match == ItemFilterResult.Conflicting) {
 				filteredItems.set(source, id, style, itemTemplate);
 			}
@@ -180,7 +186,7 @@ export class Tf2ItemManager {
 				conflictingItems.set(source, id, style, itemTemplate);
 			}
 		}
-		return [filteredItems, conflictingItems];
+		return [filteredItems, conflictingItems, excluded.e];
 	}
 
 	static getSelectedItems(): Set3<Tf2ItemSource, Tf2ItemId, number> {
@@ -357,7 +363,6 @@ export class Tf2ItemManager {
 		if (Array.isArray(pinned)) {
 			return;
 		}
-		console.info(pinned);
 		this.#filters.pinned.clear();
 		for (const source in pinned) {
 			for (const id of pinned[source] as number[]) {

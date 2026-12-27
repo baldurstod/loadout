@@ -1,7 +1,7 @@
 import { ChoreographiesManager, Repositories, VcdParser, WebRepository } from 'harmony-3d';
 import { Tf2ItemId } from 'harmony-tf2-utils';
 import { JSONObject } from 'harmony-types';
-import { Tf2CharactersList, Tf2Class } from '../characters/characters';
+import { Tf2CharactersList, Tf2Class, Tf2Classes } from '../characters/characters';
 import { WORKSHOP_UGC_URL } from '../constants';
 import { Tf2ItemSource } from '../controller';
 
@@ -59,11 +59,11 @@ export class Tf2ItemTemplate {
 	}
 
 	getUsedByClasses(): Set<string> {
-		const usedByClasses = this.#definition.used_by_classes as Record<string, string>/*TODO: improve type*/;
+		const usedByClasses = this.#definition.used_by_classes as Record<Tf2Classes, string>/*TODO: improve type*/;
 		if (usedByClasses) {
 			const used = new Set<string>;
 			for (const usedByClass in usedByClasses) {
-				if (usedByClasses[usedByClass] == '1') {
+				if (usedByClasses[usedByClass as Tf2Classes] == '1') {
 					used.add(usedByClass);
 				}
 			}
