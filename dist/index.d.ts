@@ -853,7 +853,90 @@ export declare class Tf2LoadoutController {
     static dispatchEvent(type: 'inititems', options?: CustomEventInit<void>): boolean;
     static dispatchEvent(type: 'sfmitemsloaded', options?: CustomEventInit<void>): boolean;
     static dispatchEvent(type: 'systemsloaded', options?: CustomEventInit<void>): boolean;
-    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<SetItemFilter>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Id;
+        value: number | undefined;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Name;
+        value: string;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Selected;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Workshop;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.SfmWorkshop;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.SfmUniverse;
+        value: string;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.SfmModel;
+        value: string;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.HideConflict;
+        value: boolean | undefined;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.TournamentMedals;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.ShowMultiClass;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.ShowOneClass;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.ShowAllClass;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.DoNotFilterPerClass;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Paintable;
+        value: boolean | undefined;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Warpaintable;
+        value: boolean | undefined;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Halloween;
+        value: boolean | undefined;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.DisplayMedals;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.DisplayWeapons;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.DisplayCosmetics;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.DisplayTaunts;
+        value: boolean;
+    }>): boolean;
+    static dispatchEvent(type: 'setitemfilter', options: Tf2LoadoutControllerEventInit<{
+        attribute: ItemFilterAttribute.Collection;
+        value: string;
+    }>): boolean;
     static dispatchEvent(type: 'setitemsortdirection', options: Tf2LoadoutControllerEventInit<Tf2ItemSortDirection>): boolean;
     static dispatchEvent(type: 'filtersupdated', options?: CustomEventInit<void>): boolean;
     static dispatchEvent(type: 'setitemsortfield', options: Tf2LoadoutControllerEventInit<Tf2ItemSortField>): boolean;

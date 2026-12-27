@@ -338,7 +338,11 @@ export class Tf2ItemFilter {
 	setAttribute(attribute: ItemFilterAttribute, value: number | boolean | string | undefined): void {
 		switch (attribute) {
 			case ItemFilterAttribute.Id:
-				this.id = Number(value);
+				if (value === undefined) {
+					this.id = value;
+				} else {
+					this.id = Number(value);
+				}
 				break;
 			case ItemFilterAttribute.Name:
 				this.name = value as string;

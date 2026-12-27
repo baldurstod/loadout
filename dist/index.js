@@ -2773,7 +2773,12 @@ class Tf2ItemFilter {
     setAttribute(attribute, value) {
         switch (attribute) {
             case ItemFilterAttribute.Id:
-                this.id = Number(value);
+                if (value === undefined) {
+                    this.id = value;
+                }
+                else {
+                    this.id = Number(value);
+                }
                 break;
             case ItemFilterAttribute.Name:
                 this.name = value;
